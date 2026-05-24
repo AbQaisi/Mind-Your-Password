@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reverse Hash - Mind Your Password</title>
+    <link rel="stylesheet" href="../assets/css/user.css">
+    <link rel="stylesheet" href="../assets/css/test_password.css">
+</head>
+<body>
+
+<?php $nav_active = 'reverse_hash'; include __DIR__ . '/sidebar.php'; ?>
+
+<div class="main-content">
+    <div class="topbar">
+        <h1>Reverse Hash</h1>
+        <span>Welcome, <?php echo htmlspecialchars($_SESSION['username']); ?>!</span>
+    </div>
+
+    <!-- Reverse Hash Lookup -->
+    <div class="test-card">
+        <h2>Reverse a hash back to its word</h2>
+        <p style="color:#888;font-size:13px;line-height:1.6;margin-bottom:16px;">
+            Paste a hash (MD5, SHA-1, SHA-256 or SHA-512) and we'll look up the original word.
+            This works by matching against words that were hashed in the Hash Visualizer &mdash; exactly how
+            real-world rainbow-table attacks work.
+            <strong style="color:#f0a500;">bcrypt cannot be reversed</strong> because it is salted.
+        </p>
+        <div class="input-row">
+            <div class="password-input-wrap">
+                <input type="text" id="reverseInput" placeholder="Paste a hash here..." autocomplete="off"
+                       onkeydown="if(event.key==='Enter'){event.preventDefault();reverseHash();}">
+            </div>
+            <button type="button" class="btn-test" onclick="reverseHash()">Look Up</button>
+        </div>
+        <div id="reverseResult" style="margin-top:18px; display:none;"></div>
+    </div>
+
+    <!-- Educational note -->
+    <div class="test-card">
+        <h2>Why this works (and why it shouldn't scare you)</h2>
+        <p style="color:#888;font-size:13px;line-height:1.7;">
+            A hash is a <strong style="color:#ddd;">one-way function</strong> &mdash; you cannot mathematically
+            turn a hash back into its input. What this tool really does is a <strong style="color:#ddd;">lookup</strong>:
+            it remembers every word hashed here and matches your hash against that list. This is precisely how
+            attackers crack unsalted hashes using precomputed <strong style="color:#ddd;">rainbow tables</strong>.
+            The defence is <strong style="color:#00c864;">salting</strong> &mdash; adding a unique random value to
+            each password before hashing &mdash; which is exactly what bcrypt does, making lookup attacks useless.
+        </p>
+    </div>
+</div>
+
+<!-- Logout Modal -->
+<div class="modal-overlay" id="logoutModal">
+    <div class="modal-box">
+        <h2>Logout</h2>
+        <p>Are you sure you want to logout?</p>
+        <div class="modal-buttons">
+            <a href="logout.php" class="btn-confirm">Yes, Logout</a>
+            <button onclick="closeModal()" class="btn-cancel">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmLogout() { document.getElementById('logoutModal').style.display = 'flex'; }
+function closeModal()    { document.getElementById('logoutModal').style.display = 'none'; }
+
+function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                    .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+
+async function reverseHash() {
+    const hash = document.getElementById('reverseInput').value.trim();
+    const out  = document.getElementById('reverseResult');
+    if (!hash) { out.style.display = 'none'; return; }
+
+    out.style.display = 'block';
+    out.innerHTML = '<span style="color:#555;font-size:13px;">Looking up…</span>';
+
+    try {
+        const res = await fetch('../reverse_hash_ajax.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'hash=' + encodeURIComponent(hash)
+        }).then(r => r.json());
+
+        if (res.success && res.found) {
+            out.innerHTML = `
+                <div style="background:rgba(0,200,100,0.1);border:1px solid rgba(0,200,100,0.3);border-radius:10px;padding:16px 18px;">
+                    <div style="font-size:12px;color:#00c864;text-transform:uppercase;letter-spacing:0.5px;font-weight:700;margin-bottom:8px;">Match found &mdash; ${escHtml(res.algo)}</div>
+                    <div style="font-size:13px;color:#aaa;">Original word:</div>
+                    <div style="font-size:20px;color:#fff;font-family:monospace;margin-top:4px;word-break:break-all;">${escHtml(res.plaintext)}</div>
+                </div>`;
+        } else if (res.success) {
+            out.innerHTML = `
+                <div style="background:rgba(240,165,0,0.08);border:1px solid rgba(240,165,0,0.25);border-radius:10px;padding:16px 18px;color:#f0a500;font-size:13px;line-height:1.6;">
+                    No match found. This hash hasn't been generated in the Hash Visualizer yet, or it's a salted hash (like bcrypt) that can't be reversed by lookup.
+                </div>`;
+        } else {
+            out.innerHTML = `<span style="color:#ff6666;font-size:13px;">${escHtml(res.error || 'Something went wrong.')}</span>`;
+        }
+    } catch {
+        out.innerHTML = '<span style="color:#ff6666;font-size:13px;">Something went wrong. Please try again.</span>';
+    }
+}
+</script>
+</body>
+</html>

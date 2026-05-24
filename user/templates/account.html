@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Account - Mind Your Password</title>
+    <link rel="stylesheet" href="../assets/css/user.css">
+    <link rel="stylesheet" href="../assets/css/account.css">
+</head>
+<body>
+
+<?php $nav_active = 'account'; include __DIR__ . '/sidebar.php'; ?>
+
+<div class="main-content">
+    <div class="topbar">
+        <h1>My Account</h1>
+        <span>Welcome, <?php echo $_SESSION['username']; ?>!</span>
+    </div>
+
+    <?php if (isset($success)): ?>
+        <div class="success-msg"><?php echo $success; ?></div>
+    <?php endif; ?>
+
+    <?php if (isset($error)): ?>
+        <div class="error-msg"><?php echo $error; ?></div>
+    <?php endif; ?>
+
+    <div class="account-card">
+        <h2>Update Account Information</h2>
+        <form method="POST">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" name="username"
+                       value="<?php echo $user['Username']; ?>" required>
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" name="email"
+                       value="<?php echo $user['Email']; ?>" required>
+            </div>
+
+            <div class="divider"></div>
+            <h3>Change Password <span>(leave blank to keep current)</span></h3>
+
+            <div class="form-group">
+                <label>Current Password</label>
+                <input type="password" name="current_password"
+                       placeholder="Enter current password">
+            </div>
+            <div class="form-group">
+                <label>New Password</label>
+                <input type="password" name="new_password"
+                       placeholder="Enter new password">
+            </div>
+            <div class="form-group">
+                <label>Confirm New Password</label>
+                <input type="password" name="confirm_password"
+                       placeholder="Repeat new password">
+            </div>
+
+            <button type="submit" class="btn-save">Save Changes</button>
+        </form>
+    </div>
+
+    <div class="stats-card">
+        <h2>Account Stats</h2>
+        <div class="stats-row">
+            <div class="stat-item">
+                <h4>Total Tests</h4>
+                <p><?php echo $total; ?></p>
+            </div>
+            <div class="stat-item">
+                <h4>Weak Passwords</h4>
+                <p style="color:#ff6666"><?php echo $weak; ?></p>
+            </div>
+            <div class="stat-item">
+                <h4>Strong Passwords</h4>
+                <p style="color:#00c864"><?php echo $strong; ?></p>
+            </div>
+            <div class="stat-item">
+                <h4>Very Strong</h4>
+                <p style="color:#00c8ff"><?php echo $very_strong; ?></p>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Logout Modal -->
+<div class="modal-overlay" id="logoutModal">
+    <div class="modal-box">
+        <h2>Logout</h2>
+        <p>Are you sure you want to logout?</p>
+        <div class="modal-buttons">
+            <a href="logout.php" class="btn-confirm">Yes, Logout</a>
+            <button onclick="closeModal()" class="btn-cancel">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmLogout() {
+    document.getElementById('logoutModal').style.display = 'flex';
+}
+
+function closeModal() {
+    document.getElementById('logoutModal').style.display = 'none';
+}
+</script>
+</body>
+</html>

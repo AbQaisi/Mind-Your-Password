@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messages - Mind Your Password</title>
+    <link rel="stylesheet" href="../assets/css/user.css">
+    <style>
+        /* ── Page lock (account password gate) ── */
+        .page-lock {
+            height: calc(100vh - 122px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .page-lock-card {
+            background: #1a1a2e;
+            border: 1px solid #2a2a4a;
+            border-radius: 16px;
+            padding: 40px 36px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+        .page-lock-icon { font-size: 42px; margin-bottom: 16px; }
+        .page-lock-card h2 { color: #fff; font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+        .page-lock-card > p { color: #888; font-size: 13px; line-height: 1.7; margin-bottom: 22px; }
+
+        /* ── Per-conversation unlock prompt ── */
+        .chat-unlock {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .unlock-card {
+            background: #1a1a2e;
+            border: 1px solid #2a2a4a;
+            border-radius: 16px;
+            padding: 36px 32px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+        .unlock-icon { font-size: 38px; margin-bottom: 14px; }
+        .unlock-card h2 { color: #fff; font-size: 19px; font-weight: 700; margin-bottom: 8px; }
+        .unlock-card h2 span { color: #00c8ff; }
+        .unlock-card > p { color: #888; font-size: 13px; line-height: 1.7; margin-bottom: 22px; }
+        .unlock-error {
+            background: rgba(255,80,80,0.12);
+            border: 1px solid rgba(255,80,80,0.3);
+            color: #ff6666;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13px;
+            margin-bottom: 16px;
+            text-align: left;
+        }
+        .unlock-field { text-align: left; margin-bottom: 18px; }
+        .unlock-field label { display: block; font-size: 12px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+        .unlock-field input {
+            width: 100%;
+            background: #0f0f1a;
+            border: 1px solid #2a2a4a;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+            padding: 11px 14px;
+            outline: none;
+            transition: border-color .2s;
+            box-sizing: border-box;
+        }
+        .unlock-field input:focus { border-color: #00c8ff; }
+        .btn-unlock {
+            width: 100%;
+            background: #00c8ff;
+            color: #0a0a14;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            padding: 12px;
+            cursor: pointer;
+            transition: opacity .2s;
+            margin-bottom: 14px;
+        }
+        .btn-unlock:hover { opacity: .85; }
+        .btn-unlock:disabled { opacity: .45; cursor: not-allowed; }
+        .unlock-note { font-size: 11px; color: #444; line-height: 1.6; }
+
+        /* ── Chat layout ── */
+        .chat-outer {
+            height: calc(100vh - 122px);
+            display: flex;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #2a2a4a;
+        }
+
+        /* ── Conversation panel (left) ── */
+        .conv-panel {
+            width: 260px;
+            flex-shrink: 0;
+            background: #1a1a2e;
+            border-right: 1px solid #2a2a4a;
+            display: flex;
+            flex-direction: column;
+        }
+        .conv-panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            border-bottom: 1px solid #2a2a4a;
+        }
+        .conv-panel-head h3 { color: #fff; font-size: 14px; font-weight: 700; }
+        .btn-new-conv {
+            background: rgba(0,200,255,0.12);
+            border: 1px solid rgba(0,200,255,0.3);
+            color: #00c8ff;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 10px;
+            cursor: pointer;
+            transition: background .2s;
+        }
+        .btn-new-conv:hover { background: rgba(0,200,255,0.2); }
+
+        .conv-list { flex: 1; overflow-y: auto; }
+        .conv-list::-webkit-scrollbar { width: 4px; }
+        .conv-list::-webkit-scrollbar-track { background: transparent; }
+        .conv-list::-webkit-scrollbar-thumb { background: #2a2a4a; border-radius: 4px; }
+
+        .conv-empty {
+            padding: 40px 16px;
+            text-align: center;
+            color: #444;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .conv-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(42,42,74,0.4);
+            transition: background .15s;
+            border-left: 3px solid transparent;
+        }
+        .conv-item:hover  { background: rgba(0,200,255,0.04); }
+        .conv-item.active { background: rgba(0,200,255,0.08); border-left-color: #00c8ff; }
+
+        .conv-avatar {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            background: rgba(0,200,255,0.12);
+            border: 1px solid rgba(0,200,255,0.25);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: 700; color: #00c8ff;
+            flex-shrink: 0;
+        }
+        .conv-body { flex: 1; min-width: 0; }
+        .conv-name    { font-size: 13px; font-weight: 600; color: #e0e0e0; }
+        .conv-preview { font-size: 11px; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+        .conv-meta  { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }
+        .conv-time  { font-size: 10px; color: #444; }
+        .conv-unread {
+            width: 17px; height: 17px; border-radius: 50%;
+            background: #00c8ff; color: #0a0a14;
+            font-size: 9px; font-weight: 700;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* ── Chat panel (right) ── */
+        .chat-panel {
+            flex: 1; min-width: 0;
+            display: flex; flex-direction: column;
+            background: #0f0f1a;
+        }
+
+        .chat-empty {
+            flex: 1;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 12px; color: #333;
+        }
+        .chat-empty svg { color: #2a2a4a; }
+        .chat-empty h4  { font-size: 15px; color: #555; font-weight: 600; }
+        .chat-empty p   { font-size: 13px; text-align: center; max-width: 260px; line-height: 1.6; }
+
+        .chat-header {
+            display: flex; align-items: center; gap: 12px;
+            padding: 14px 20px;
+            border-bottom: 1px solid #2a2a4a;
+            background: #1a1a2e;
+            flex-shrink: 0;
+        }
+        .chat-header-avatar {
+            width: 34px; height: 34px; border-radius: 50%;
+            background: rgba(0,200,255,0.12);
+            border: 1px solid rgba(0,200,255,0.25);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: 700; color: #00c8ff;
+        }
+        .chat-header-info h4 { font-size: 14px; color: #fff; font-weight: 700; }
+        .chat-header-info p  { font-size: 11px; color: #555; margin-top: 1px; }
+        .e2e-badge {
+            margin-left: auto;
+            display: flex; align-items: center; gap: 5px;
+            background: rgba(0,200,100,0.08);
+            border: 1px solid rgba(0,200,100,0.2);
+            border-radius: 20px; padding: 4px 10px;
+            font-size: 10px; font-weight: 700; color: #00c864;
+            text-transform: uppercase; letter-spacing: 0.4px;
+        }
+        .e2e-dot { width: 6px; height: 6px; border-radius: 50%; background: #00c864; }
+        .btn-lock-convo {
+            background: none; border: 1px solid #2a2a4a; color: #555;
+            border-radius: 8px; padding: 5px 7px; cursor: pointer;
+            display: flex; align-items: center; transition: border-color .2s, color .2s;
+            margin-left: 8px;
+        }
+        .btn-lock-convo:hover { border-color: #555; color: #aaa; }
+
+        /* ── Messages area ── */
+        .chat-messages {
+            flex: 1; overflow-y: auto;
+            padding: 16px 20px;
+            display: flex; flex-direction: column;
+            gap: 4px;
+        }
+        .chat-messages::-webkit-scrollbar { width: 4px; }
+        .chat-messages::-webkit-scrollbar-track { background: transparent; }
+        .chat-messages::-webkit-scrollbar-thumb { background: #2a2a4a; border-radius: 4px; }
+
+        .msg-day-label {
+            text-align: center;
+            font-size: 10px;
+            color: #444;
+            margin: 10px 0 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .msg-row { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 2px; }
+        .msg-row.sent { flex-direction: row-reverse; }
+
+        .msg-avatar-sm {
+            width: 24px; height: 24px; border-radius: 50%;
+            background: rgba(0,200,255,0.1);
+            border: 1px solid rgba(0,200,255,0.2);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 9px; font-weight: 700; color: #00c8ff;
+            flex-shrink: 0;
+        }
+        .msg-row.sent .msg-avatar-sm { background: rgba(0,200,100,0.1); border-color: rgba(0,200,100,0.2); color: #00c864; }
+
+        .msg-col { display: flex; flex-direction: column; max-width: 65%; }
+        .msg-row.sent .msg-col { align-items: flex-end; }
+
+        .msg-bubble {
+            padding: 9px 13px;
+            border-radius: 16px;
+            font-size: 14px; line-height: 1.55;
+            word-break: break-word;
+        }
+        .msg-bubble.received {
+            background: #1a1a2e;
+            border: 1px solid #2a2a4a;
+            color: #ddd;
+            border-bottom-left-radius: 4px;
+        }
+        .msg-bubble.sent {
+            background: rgba(0,200,255,0.14);
+            border: 1px solid rgba(0,200,255,0.28);
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+
+        .msg-time {
+            font-size: 10px; color: #3a3a5a;
+            margin-top: 3px; padding: 0 4px;
+        }
+
+        .chat-decrypting {
+            text-align: center; padding: 30px;
+            color: #444; font-size: 13px;
+        }
+
+        /* ── Input bar ── */
+        .chat-input-bar {
+            padding: 12px 16px;
+            border-top: 1px solid #2a2a4a;
+            display: flex; gap: 10px; align-items: flex-end;
+            background: #1a1a2e;
+            flex-shrink: 0;
+        }
+        .chat-textarea {
+            flex: 1;
+            background: #0f0f1a;
+            border: 1px solid #2a2a4a;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 14px;
+            padding: 10px 14px;
+            resize: none;
+            outline: none;
+            font-family: inherit;
+            max-height: 120px;
+            min-height: 42px;
+            line-height: 1.5;
+            transition: border-color .2s;
+            box-sizing: border-box;
+        }
+        .chat-textarea:focus { border-color: #00c8ff; }
+        .chat-textarea::-webkit-scrollbar { display: none; }
+        .chat-textarea { scrollbar-width: none; }
+        .btn-send {
+            background: #00c8ff; color: #0a0a14;
+            border: none; border-radius: 10px;
+            width: 42px; height: 42px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; flex-shrink: 0;
+            transition: opacity .2s;
+        }
+        .btn-send:hover    { opacity: .85; }
+        .btn-send:disabled { opacity: .35; cursor: not-allowed; }
+
+        /* ── New conversation modal ── */
+        .nc-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.6);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 200;
+        }
+        .nc-modal {
+            background: #1a1a2e;
+            border: 1px solid #2a2a4a;
+            border-radius: 16px;
+            padding: 28px;
+            width: 360px;
+            max-width: 90vw;
+        }
+        .nc-modal h3 { color: #fff; font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+        .nc-search {
+            width: 100%;
+            background: #0f0f1a;
+            border: 1px solid #2a2a4a;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+            padding: 10px 14px;
+            outline: none;
+            box-sizing: border-box;
+            margin-bottom: 14px;
+            transition: border-color .2s;
+        }
+        .nc-search:focus { border-color: #00c8ff; }
+        .nc-user-list { max-height: 240px; overflow-y: auto; }
+        .nc-user-list::-webkit-scrollbar { width: 4px; }
+        .nc-user-list::-webkit-scrollbar-thumb { background: #2a2a4a; border-radius: 4px; }
+        .nc-user-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 12px; border-radius: 8px; cursor: pointer;
+            transition: background .15s;
+        }
+        .nc-user-item:hover { background: rgba(0,200,255,0.07); }
+        .nc-user-avatar {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: rgba(0,200,255,0.12);
+            border: 1px solid rgba(0,200,255,0.25);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 700; color: #00c8ff;
+        }
+        .nc-user-name { font-size: 14px; color: #e0e0e0; }
+        .nc-close {
+            width: 100%; margin-top: 14px;
+            background: none; border: 1px solid #2a2a4a;
+            color: #888; border-radius: 8px; font-size: 13px;
+            padding: 9px; cursor: pointer; transition: border-color .2s;
+        }
+        .nc-close:hover { border-color: #555; }
+    </style>
+</head>
+<body>
+
+<?php $nav_active = 'messages'; include __DIR__ . '/sidebar.php'; ?>
+
+<div class="main-content">
+    <div class="topbar">
+        <h1>Messages</h1>
+        <span>Welcome, <?php echo htmlspecialchars($_SESSION['username']); ?>!</span>
+    </div>
+
+    <!-- Page lock — account password gate -->
+    <div class="page-lock" id="pageLock">
+        <div class="page-lock-card">
+            <div class="page-lock-icon">&#128274;</div>
+            <h2>Messages Locked</h2>
+            <p>Enter your account password to open your messages.</p>
+            <div id="pageLockError" class="unlock-error" style="display:none;"></div>
+            <div class="unlock-field">
+                <label>Account Password</label>
+                <input type="password" id="pageLockPass" placeholder="Enter your password&hellip;"
+                       onkeydown="if(event.key==='Enter')unlockPage()">
+            </div>
+            <button class="btn-unlock" id="pageLockBtn" onclick="unlockPage()">Unlock Messages</button>
+        </div>
+    </div>
+
+    <div class="chat-outer" id="chatOuter" style="display:none;">
+
+        <!-- Left: conversation list -->
+        <div class="conv-panel">
+            <div class="conv-panel-head">
+                <h3>Conversations</h3>
+                <button class="btn-new-conv" onclick="openNewConvModal()">+ New</button>
+            </div>
+            <div class="conv-list" id="convList">
+                <div class="conv-empty">No conversations yet.<br>Start one with <strong>+ New</strong>.</div>
+            </div>
+        </div>
+
+        <!-- Right: chat panel -->
+        <div class="chat-panel">
+
+            <!-- Empty state -->
+            <div class="chat-empty" id="chatEmpty">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                    <line x1="9" y1="10" x2="15" y2="10" stroke-width="1.5"/>
+                    <line x1="9" y1="14" x2="13" y2="14" stroke-width="1.5"/>
+                </svg>
+                <h4>Select a conversation</h4>
+                <p>Pick a conversation from the left or start a new one.</p>
+            </div>
+
+            <!-- Per-conversation unlock prompt -->
+            <div class="chat-unlock" id="chatUnlock" style="display:none;">
+                <div class="unlock-card">
+                    <div class="unlock-icon">&#128273;</div>
+                    <h2 id="unlockTitle">Unlock chat</h2>
+                    <p id="unlockDesc">Enter the shared key for this conversation.</p>
+                    <div id="unlockError" class="unlock-error" style="display:none;"></div>
+                    <div class="unlock-field">
+                        <label id="convoPassLabel">Conversation Key</label>
+                        <input type="password" id="convoPass" placeholder="Enter the shared key&hellip;"
+                               onkeydown="if(event.key==='Enter')unlockConvo()">
+                    </div>
+                    <div class="unlock-field" id="convoConfirmWrap" style="display:none;">
+                        <label>Confirm Key</label>
+                        <input type="password" id="convoPassConfirm" placeholder="Re-enter the key&hellip;"
+                               onkeydown="if(event.key==='Enter')unlockConvo()">
+                    </div>
+                    <button class="btn-unlock" id="unlockBtn" onclick="unlockConvo()">Unlock &amp; Decrypt</button>
+                    <p class="unlock-note">The key is never sent to the server. Messages are decrypted in your browser.</p>
+                </div>
+            </div>
+
+            <!-- Active conversation -->
+            <div id="chatThread" style="display:none; flex:1; flex-direction:column; overflow:hidden;">
+                <div class="chat-header">
+                    <div class="chat-header-avatar" id="chatHeaderAvatar"></div>
+                    <div class="chat-header-info">
+                        <h4 id="chatHeaderName"></h4>
+                        <p>Encrypted with your shared key</p>
+                    </div>
+                    <div class="e2e-badge"><div class="e2e-dot"></div>Encrypted</div>
+                    <button class="btn-lock-convo" onclick="lockConvo()" title="Lock this conversation">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2"/>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="chat-messages" id="chatMessages"></div>
+                <div class="chat-input-bar">
+                    <textarea class="chat-textarea" id="msgInput" rows="1"
+                              placeholder="Type a message&hellip;"
+                              oninput="autoResize(this)"
+                              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
+                    <button class="btn-send" id="sendBtn" onclick="sendMessage()" title="Send">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- New conversation modal -->
+<div class="nc-overlay" id="ncModal" style="display:none;">
+    <div class="nc-modal">
+        <h3>Start a Conversation</h3>
+        <input class="nc-search" type="text" placeholder="Search users&hellip;" id="ncSearch" oninput="filterUsers(this.value)">
+        <div class="nc-user-list" id="ncUserList"></div>
+        <button class="nc-close" onclick="closeNewConvModal()">Cancel</button>
+    </div>
+</div>
+
+<!-- Logout modal -->
+<div class="modal-overlay" id="logoutModal">
+    <div class="modal-box">
+        <h2>Logout</h2>
+        <p>Are you sure you want to logout?</p>
+        <div class="modal-buttons">
+            <a href="logout.php" class="btn-confirm">Yes, Logout</a>
+            <button onclick="closeModal()" class="btn-cancel">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════
+   State
+════════════════════════════════════════════════ */
+let myUserId         = <?php echo (int)$_SESSION['user_id']; ?>;
+let myUsername       = <?php echo json_encode($_SESSION['username']); ?>;
+let currentOtherId   = null;
+let currentOtherName = null;
+let currentKey       = null;   // AES-GCM key for the open conversation (in memory only)
+let allUsers         = [];
+let pollTimer        = null;
+let isNewConvo       = false;  // true when this conversation has no key set yet
+
+const VERIFY_STRING = 'MYP_CONVO_VERIFY_v1';
+
+/* ════════════════════════════════════════════════
+   Crypto helpers
+════════════════════════════════════════════════ */
+function bufToB64(buf) {
+    const bytes = new Uint8Array(buf);
+    let binary = '';
+    for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+}
+function b64ToBuf(b64) {
+    const binary = atob(b64);
+    const buf = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) buf[i] = binary.charCodeAt(i);
+    return buf.buffer;
+}
+
+// Derive an AES-256-GCM key from the shared passphrase + conversation salt
+async function deriveKey(passphrase, saltB64) {
+    const enc = new TextEncoder();
+    const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: b64ToBuf(saltB64), iterations: 150000, hash: 'SHA-256' },
+        keyMaterial,
+        { name: 'AES-GCM', length: 256 },
+        false, ['encrypt', 'decrypt']
+    );
+}
+
+async function encryptText(key, plaintext) {
+    const enc = new TextEncoder();
+    const iv  = crypto.getRandomValues(new Uint8Array(12));
+    const ct  = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(plaintext));
+    return { encrypted_content: bufToB64(ct), content_iv: bufToB64(iv.buffer) };
+}
+
+async function decryptText(key, ctB64, ivB64) {
+    const dec   = new TextDecoder();
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBuf(ivB64) }, key, b64ToBuf(ctB64));
+    return dec.decode(plain);
+}
+
+/* ════════════════════════════════════════════════
+   Init
+════════════════════════════════════════════════ */
+function init() {
+    setTimeout(() => document.getElementById('pageLockPass').focus(), 50);
+}
+
+/* ════════════════════════════════════════════════
+   Page lock — verify account password to enter
+════════════════════════════════════════════════ */
+async function unlockPage() {
+    const pass = document.getElementById('pageLockPass').value;
+    if (!pass) { showPageLockError('Enter your password.'); return; }
+
+    const btn = document.getElementById('pageLockBtn');
+    btn.disabled = true;
+    btn.textContent = 'Checking…';
+    hidePageLockError();
+
+    try {
+        const res = await fetch('../messages_ajax.php', { method: 'POST', body: new URLSearchParams({
+            action: 'verify_password', password: pass
+        })}).then(r => r.json());
+        if (!res.success) throw new Error('Wrong password. Please try again.');
+
+        document.getElementById('pageLock').style.display  = 'none';
+        document.getElementById('chatOuter').style.display = 'flex';
+        await loadConversations();
+    } catch (err) {
+        showPageLockError(err.message || 'Wrong password. Please try again.');
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Unlock Messages';
+}
+
+function showPageLockError(msg) {
+    const el = document.getElementById('pageLockError');
+    el.textContent = msg;
+    el.style.display = 'block';
+}
+function hidePageLockError() { document.getElementById('pageLockError').style.display = 'none'; }
+
+async function loadConversations() {
+    const res = await fetch('../messages_ajax.php?action=get_conversations').then(r => r.json());
+    const list = document.getElementById('convList');
+
+    if (!res.success || res.conversations.length === 0) {
+        list.innerHTML = '<div class="conv-empty">No conversations yet.<br>Start one with <strong>+ New</strong>.</div>';
+        return;
+    }
+
+    list.innerHTML = '';
+    for (const conv of res.conversations) {
+        const unread   = parseInt(conv.unread) || 0;
+        const timeStr  = formatTime(conv.sent_at);
+        const initials = conv.other_name.slice(0, 2).toUpperCase();
+        const isActive = currentOtherId === parseInt(conv.other_id);
+
+        const item = document.createElement('div');
+        item.className = 'conv-item' + (isActive ? ' active' : '');
+        item.dataset.uid  = conv.other_id;
+        item.dataset.name = conv.other_name;
+        item.innerHTML = `
+            <div class="conv-avatar">${esc(initials)}</div>
+            <div class="conv-body">
+                <div class="conv-name">${esc(conv.other_name)}</div>
+                <div class="conv-preview">&#128274; Encrypted &mdash; open to unlock</div>
+            </div>
+            <div class="conv-meta">
+                <span class="conv-time">${timeStr}</span>
+                ${unread > 0 ? `<span class="conv-unread">${unread}</span>` : ''}
+            </div>
+        `;
+        item.addEventListener('click', () => openConversation(parseInt(conv.other_id), conv.other_name));
+        list.appendChild(item);
+    }
+}
+
+/* ════════════════════════════════════════════════
+   Open conversation → show unlock prompt
+════════════════════════════════════════════════ */
+async function openConversation(otherId, otherName) {
+    currentOtherId   = otherId;
+    currentOtherName = otherName;
+    currentKey       = null;
+    clearInterval(pollTimer);
+
+    document.querySelectorAll('.conv-item').forEach(el => {
+        el.classList.toggle('active', parseInt(el.dataset.uid) === otherId);
+    });
+
+    document.getElementById('chatEmpty').style.display  = 'none';
+    document.getElementById('chatThread').style.display = 'none';
+
+    const unlock = document.getElementById('chatUnlock');
+    unlock.style.display = 'flex';
+    document.getElementById('convoPass').value = '';
+    document.getElementById('convoPassConfirm').value = '';
+    hideUnlockError();
+
+    // New conversation (no key set yet) → let the user choose a key.
+    // Existing conversation (key already set) → ask for the shared key.
+    let newConvo = false;
+    try {
+        const info = await fetch(`../messages_ajax.php?action=get_convo_info&user_id=${otherId}`).then(r => r.json());
+        newConvo = info.success && !info.has_verifier;
+    } catch {}
+    isNewConvo = newConvo;
+
+    const nameSafe = esc(otherName);
+    if (newConvo) {
+        document.getElementById('unlockTitle').innerHTML = `Set a key for your chat with <span style="color:#00c8ff">${nameSafe}</span>`;
+        document.getElementById('unlockDesc').innerHTML  = `Choose a key for this conversation. <strong>${nameSafe}</strong> must enter the exact same key to read your messages, so share it privately.`;
+        document.getElementById('convoPassLabel').textContent = 'Choose a Key';
+        document.getElementById('convoPass').placeholder = 'Choose a key…';
+        document.getElementById('convoConfirmWrap').style.display = 'block';
+        document.getElementById('unlockBtn').textContent = 'Set Key & Start';
+    } else {
+        document.getElementById('unlockTitle').innerHTML = `Unlock chat with <span style="color:#00c8ff">${nameSafe}</span>`;
+        document.getElementById('unlockDesc').innerHTML  = `Enter the shared key for this conversation. You and <strong>${nameSafe}</strong> must use the <strong>same key</strong> — share it privately, never through the chat.`;
+        document.getElementById('convoPassLabel').textContent = 'Conversation Key';
+        document.getElementById('convoPass').placeholder = 'Enter the shared key…';
+        document.getElementById('convoConfirmWrap').style.display = 'none';
+        document.getElementById('unlockBtn').textContent = 'Unlock & Decrypt';
+    }
+
+    setTimeout(() => document.getElementById('convoPass').focus(), 50);
+}
+
+/* ════════════════════════════════════════════════
+   Unlock conversation with shared key
+════════════════════════════════════════════════ */
+async function unlockConvo() {
+    const pass = document.getElementById('convoPass').value;
+    if (!pass) { showUnlockError(isNewConvo ? 'Choose a key for this conversation.' : 'Enter the conversation key.'); return; }
+
+    if (isNewConvo) {
+        const confirmPass = document.getElementById('convoPassConfirm').value;
+        if (pass !== confirmPass) { showUnlockError('The two keys do not match.'); return; }
+    }
+
+    const btn = document.getElementById('unlockBtn');
+    const btnLabel = isNewConvo ? 'Set Key & Start' : 'Unlock & Decrypt';
+    btn.disabled = true;
+    btn.textContent = isNewConvo ? 'Setting…' : 'Unlocking…';
+    hideUnlockError();
+
+    try {
+        const info = await fetch(`../messages_ajax.php?action=get_convo_info&user_id=${currentOtherId}`).then(r => r.json());
+        if (!info.success) throw new Error('Could not load conversation info.');
+
+        const key = await deriveKey(pass, info.salt);
+
+        if (info.has_verifier) {
+            // Verify the key matches the one this conversation was created with
+            let ok = false;
+            try { ok = (await decryptText(key, info.verifier, info.verifier_iv)) === VERIFY_STRING; }
+            catch { ok = false; }
+            if (!ok) throw new Error('Wrong key for this conversation.');
+        } else {
+            // First time: establish the verifier (first-writer-wins on the server)
+            const v = await encryptText(key, VERIFY_STRING);
+            await fetch('../messages_ajax.php', { method: 'POST', body: new URLSearchParams({
+                action: 'set_convo_verifier', other_id: currentOtherId,
+                verifier: v.encrypted_content, verifier_iv: v.content_iv
+            })}).then(r => r.json());
+
+            // Re-check in case the other user established a different key first
+            const info2 = await fetch(`../messages_ajax.php?action=get_convo_info&user_id=${currentOtherId}`).then(r => r.json());
+            if (info2.has_verifier) {
+                let ok = false;
+                try { ok = (await decryptText(key, info2.verifier, info2.verifier_iv)) === VERIFY_STRING; }
+                catch { ok = false; }
+                if (!ok) throw new Error('This conversation already uses a different key.');
+            }
+        }
+
+        currentKey = key;
+        document.getElementById('chatUnlock').style.display = 'none';
+        const thread = document.getElementById('chatThread');
+        thread.style.display = 'flex';
+        document.getElementById('chatHeaderAvatar').textContent = currentOtherName.slice(0, 2).toUpperCase();
+        document.getElementById('chatHeaderName').textContent   = currentOtherName;
+
+        await renderMessages();
+        pollTimer = setInterval(() => renderMessages(true), 5000);
+    } catch (err) {
+        showUnlockError(err.message || 'Could not unlock this conversation.');
+    }
+
+    btn.disabled = false;
+    btn.textContent = btnLabel;
+}
+
+// Re-lock the current conversation (clears the key from memory)
+function lockConvo() {
+    currentKey = null;
+    clearInterval(pollTimer);
+    openConversation(currentOtherId, currentOtherName);
+}
+
+/* ════════════════════════════════════════════════
+   Render messages
+════════════════════════════════════════════════ */
+async function renderMessages(silent) {
+    if (!currentKey || !currentOtherId) return;
+    const res = await fetch(`../messages_ajax.php?action=get_messages&user_id=${currentOtherId}`).then(r => r.json());
+    const area = document.getElementById('chatMessages');
+
+    if (!res.success || res.messages.length === 0) {
+        area.innerHTML = '<div class="chat-decrypting" style="color:#333;">No messages yet. Say hello!</div>';
+        if (!silent) await loadConversations();
+        return;
+    }
+
+    area.innerHTML = '';
+    let lastDay = '';
+
+    for (const m of res.messages) {
+        const isSent   = parseInt(m.sender_id) === myUserId;
+        const dayLabel = new Date(m.sent_at).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+        const timeStr  = new Date(m.sent_at).toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+        const initials = isSent ? myUsername.slice(0, 2).toUpperCase() : currentOtherName.slice(0, 2).toUpperCase();
+
+        if (dayLabel !== lastDay) {
+            const label = document.createElement('div');
+            label.className = 'msg-day-label';
+            label.textContent = dayLabel;
+            area.appendChild(label);
+            lastDay = dayLabel;
+        }
+
+        let text = '🔒 [could not decrypt]';
+        try { text = await decryptText(currentKey, m.encrypted_content, m.content_iv); }
+        catch { text = '🔒 [could not decrypt]'; }
+
+        const row = document.createElement('div');
+        row.className = 'msg-row ' + (isSent ? 'sent' : 'received');
+        row.innerHTML = `
+            <div class="msg-avatar-sm">${esc(initials)}</div>
+            <div class="msg-col">
+                <div class="msg-bubble ${isSent ? 'sent' : 'received'}">${esc(text)}</div>
+                <div class="msg-time">${timeStr}</div>
+            </div>
+        `;
+        area.appendChild(row);
+    }
+
+    area.scrollTop = area.scrollHeight;
+    if (!silent) await loadConversations();
+}
+
+/* ════════════════════════════════════════════════
+   Send message
+════════════════════════════════════════════════ */
+async function sendMessage() {
+    const input = document.getElementById('msgInput');
+    const text  = input.value.trim();
+    if (!text || !currentOtherId || !currentKey) return;
+
+    const btn = document.getElementById('sendBtn');
+    btn.disabled = true;
+
+    try {
+        const payload = await encryptText(currentKey, text);
+        const res = await fetch('../messages_ajax.php', { method: 'POST', body: new URLSearchParams({
+            action: 'send_message',
+            recipient_id: currentOtherId,
+            encrypted_content: payload.encrypted_content,
+            content_iv: payload.content_iv
+        })}).then(r => r.json());
+
+        if (res.success) {
+            input.value = '';
+            input.style.height = '';
+            await renderMessages();
+        }
+    } catch (err) {
+        console.error(err);
+    }
+
+    btn.disabled = false;
+}
+
+/* ════════════════════════════════════════════════
+   New conversation modal
+════════════════════════════════════════════════ */
+async function openNewConvModal() {
+    document.getElementById('ncModal').style.display = 'flex';
+    document.getElementById('ncSearch').value = '';
+    document.getElementById('ncUserList').innerHTML = '<div style="color:#555;font-size:13px;padding:8px 4px;">Loading…</div>';
+
+    const res = await fetch('../messages_ajax.php?action=get_users').then(r => r.json());
+    allUsers = res.users || [];
+    renderUserList(allUsers);
+}
+
+function closeNewConvModal() {
+    document.getElementById('ncModal').style.display = 'none';
+}
+
+function filterUsers(q) {
+    const filtered = allUsers.filter(u => u.Username.toLowerCase().includes(q.toLowerCase()));
+    renderUserList(filtered);
+}
+
+function renderUserList(users) {
+    const list = document.getElementById('ncUserList');
+    if (!users.length) { list.innerHTML = '<div style="color:#555;font-size:13px;padding:8px 4px;">No users found.</div>'; return; }
+    list.innerHTML = '';
+    for (const u of users) {
+        const div = document.createElement('div');
+        div.className = 'nc-user-item';
+        div.innerHTML = `
+            <div class="nc-user-avatar">${esc(u.Username.slice(0,2).toUpperCase())}</div>
+            <div><div class="nc-user-name">${esc(u.Username)}</div></div>
+        `;
+        div.addEventListener('click', () => startConversation(parseInt(u.ID), u.Username));
+        list.appendChild(div);
+    }
+}
+
+function startConversation(uid, name) {
+    closeNewConvModal();
+    openConversation(uid, name);
+}
+
+/* ════════════════════════════════════════════════
+   Helpers
+════════════════════════════════════════════════ */
+function esc(str) {
+    return String(str)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+
+function formatTime(datetime) {
+    const d   = new Date(datetime);
+    const now = new Date();
+    if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+    const diff = Math.floor((now - d) / 86400000);
+    if (diff === 1) return 'Yesterday';
+    if (diff < 7)  return d.toLocaleDateString('en-GB', { weekday: 'short' });
+    return d.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+}
+
+function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function confirmLogout() { document.getElementById('logoutModal').style.display = 'flex'; }
+function closeModal()    { document.getElementById('logoutModal').style.display = 'none'; }
+
+function showUnlockError(msg) {
+    const el = document.getElementById('unlockError');
+    el.textContent = msg;
+    el.style.display = 'block';
+}
+function hideUnlockError() { document.getElementById('unlockError').style.display = 'none'; }
+
+/* Close new conv modal on overlay click */
+document.getElementById('ncModal').addEventListener('click', function(e) {
+    if (e.target === this) closeNewConvModal();
+});
+
+/* ── Boot ── */
+init();
+</script>
+</body>
+</html>

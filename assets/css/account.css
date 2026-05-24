@@ -1,0 +1,133 @@
+.account-card {
+    background: #1a1a2e;
+    padding: 30px;
+    border-radius: 12px;
+    border: 1px solid #2a2a4a;
+    margin-bottom: 25px;
+}
+
+.account-card h2 {
+    color: #fff;
+    margin-bottom: 25px;
+    font-size: 18px;
+}
+
+.account-card h3 {
+    color: #fff;
+    margin-bottom: 20px;
+    font-size: 16px;
+}
+
+.account-card h3 span {
+    color: #888;
+    font-size: 13px;
+    font-weight: normal;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    color: #aaa;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 12px 15px;
+    background: #0f0f1a;
+    border: 1px solid #2a2a4a;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    outline: none;
+    transition: border 0.3s;
+}
+
+.form-group input:focus {
+    border-color: #00c8ff;
+}
+
+.divider {
+    border: none;
+    border-top: 1px solid #2a2a4a;
+    margin: 25px 0;
+}
+
+.btn-save {
+    padding: 12px 30px;
+    background: #00c8ff;
+    color: #0f0f1a;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+
+.btn-save:hover {
+    background: #00a8d8;
+}
+
+.success-msg {
+    background: rgba(0, 200, 100, 0.1);
+    border: 1px solid #00c864;
+    color: #00c864;
+    padding: 12px 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-size: 14px;
+}
+
+.error-msg {
+    background: rgba(255, 50, 50, 0.1);
+    border: 1px solid #ff3232;
+    color: #ff6666;
+    padding: 12px 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-size: 14px;
+}
+
+.stats-card {
+    background: #1a1a2e;
+    padding: 30px;
+    border-radius: 12px;
+    border: 1px solid #2a2a4a;
+}
+
+.stats-card h2 {
+    color: #fff;
+    margin-bottom: 20px;
+    font-size: 18px;
+}
+
+.stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+}
+
+.stat-item {
+    background: #0f0f1a;
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid #2a2a4a;
+    text-align: center;
+}
+
+.stat-item h4 {
+    color: #888;
+    font-size: 13px;
+    margin-bottom: 10px;
+}
+
+.stat-item p {
+    color: #00c8ff;
+    font-size: 28px;
+    font-weight: bold;
+}

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mind Your Password - Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/login.css">
+</head>
+<body>
+
+<div class="login-box">
+    <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:6px;">
+        <svg viewBox="0 0 42 42" fill="none" style="width:42px;height:42px;flex-shrink:0;">
+            <path d="M21 2L4 10V22C4 31.4 11.4 40.2 21 42C30.6 40.2 38 31.4 38 22V10L21 2Z" fill="rgba(0,200,255,0.1)" stroke="#00c8ff" stroke-width="1.5"/>
+            <rect x="15" y="19" width="12" height="10" rx="2" fill="#00c8ff"/>
+            <path d="M17 19V16C17 13.8 18.8 12 21 12C23.2 12 25 13.8 25 16V19" stroke="#00c8ff" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="21" cy="24" r="1.5" fill="#0a0a14"/>
+        </svg>
+        <div>
+            <div style="font-family:'Space Mono',monospace;color:#00c8ff;font-size:22px;font-weight:700;letter-spacing:0.05em;line-height:1.1;">MYP</div>
+            <div style="font-size:10px;color:#888;letter-spacing:0.12em;text-transform:uppercase;line-height:1.4;">Mind Your Password</div>
+        </div>
+    </div>
+    <p>Login to your account</p>
+
+    <?php if (isset($_GET['error'])): ?>
+        <div class="error-msg">
+            <?php echo $_GET['error'] === 'captcha' ? 'Please complete the reCAPTCHA.' : 'Invalid username or password. Please try again.'; ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if (isset($_GET['registered'])): ?>
+        <div class="success-msg">Account created successfully! Please login.</div>
+    <?php endif; ?>
+
+    <form action="login_process.php" method="POST">
+        <div class="form-group">
+            <label>Username</label>
+            <input type="text" name="username" placeholder="Enter your username" required>
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" name="password" placeholder="Enter your password" required>
+        </div>
+        <button type="submit" class="btn-login">Login</button>
+    </form>
+
+    <div class="register-link">
+        Don't have an account? <a href="register.php">Register here</a>
+    </div>
+</div>
+
+</body>
+</html>

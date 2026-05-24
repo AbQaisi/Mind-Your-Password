@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Closed Tickets - Mind Your Password</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=2">
+    <link rel="stylesheet" href="../assets/css/tickets.css">
+    <style>
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+        .filter-pill {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-decoration: none;
+            border: 1px solid #2a2a4a;
+            color: #aaa;
+            background: transparent;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .filter-pill:hover { border-color: #00c8ff; color: #00c8ff; }
+        .filter-pill.active { background: #00c8ff; color: #0a0a14; border-color: #00c8ff; }
+        .filter-pill.fp-password.active { background: #00c8ff; border-color: #00c8ff; color: #0a0a14; }
+        .filter-pill.fp-phishing.active { background: #f0a500; border-color: #f0a500; color: #0a0a14; }
+        .filter-pill.fp-hacking.active  { background: #ff6666; border-color: #ff6666; color: #0a0a14; }
+        .filter-pill.fp-online.active   { background: #b464ff; border-color: #b464ff; color: #0a0a14; }
+        .filter-pill.fp-other.active    { background: #888;    border-color: #888;    color: #0a0a14; }
+
+        .detail-label { display: flex !important; }
+        .detail-question-block { display: block !important; }
+    </style>
+</head>
+<body>
+
+<?php $nav_active = 'closed_tickets'; include __DIR__ . '/sidebar.php'; ?>
+
+<div class="main-content">
+    <div class="topbar">
+        <h1>Closed Tickets</h1>
+        <span>Welcome, <?php echo htmlspecialchars($_SESSION['username']); ?>!</span>
+    </div>
+
+    <div class="stats-grid" style="margin-bottom:30px;">
+        <div class="stat-card">
+            <h3>Total Closed</h3>
+            <p><?php echo $total_closed; ?></p>
+        </div>
+        <div class="stat-card">
+            <h3>Showing</h3>
+            <p><?php echo $tickets->num_rows; ?></p>
+        </div>
+        <div class="stat-card">
+            <h3>Filter</h3>
+            <p style="font-size:18px;color:#aaa;"><?php echo $category ?: 'All'; ?></p>
+        </div>
+    </div>
+
+    <!-- Category filter -->
+    <div class="filter-bar">
+        <a href="closed_tickets.php" class="filter-pill <?php echo $category === '' ? 'active' : ''; ?>">All</a>
+        <a href="closed_tickets.php?cat=Password+Security" class="filter-pill fp-password <?php echo $category === 'Password Security' ? 'active' : ''; ?>">Password Security</a>
+        <a href="closed_tickets.php?cat=Phishing"          class="filter-pill fp-phishing <?php echo $category === 'Phishing'          ? 'active' : ''; ?>">Phishing</a>
+        <a href="closed_tickets.php?cat=Hacking"           class="filter-pill fp-hacking  <?php echo $category === 'Hacking'           ? 'active' : ''; ?>">Hacking</a>
+        <a href="closed_tickets.php?cat=Online+Safety"     class="filter-pill fp-online   <?php echo $category === 'Online Safety'     ? 'active' : ''; ?>">Online Safety</a>
+        <a href="closed_tickets.php?cat=Other"             class="filter-pill fp-other    <?php echo $category === 'Other'             ? 'active' : ''; ?>">Other</a>
+    </div>
+
+    <!-- Table -->
+    <div class="recent-section">
+        <div class="tk-section-head">
+            <h2>Closed Tickets<?php echo $category ? ' — ' . htmlspecialchars($category) : ''; ?></h2>
+        </div>
+
+        <div class="tk-table-wrap">
+        <table class="tk-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Category</th>
+                    <th>Question</th>
+                    <th>Answer</th>
+                    <th>Submitted</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php if ($tickets->num_rows > 0): ?>
+                <?php while ($row = $tickets->fetch_assoc()):
+                    $catKey = strtolower(explode(' ', $row['Category'])[0]);
+                    $catClass = match($catKey) {
+                        'password' => 'cat-password',
+                        'phishing' => 'cat-phishing',
+                        'hacking'  => 'cat-hacking',
+                        'online'   => 'cat-online',
+                        default    => 'cat-other'
+                    };
+                ?>
+                <tr class="ticket-row row-closed" onclick="toggleTicket(<?php echo $row['ID']; ?>)">
+                    <td class="td-id">#<?php echo $row['ID']; ?></td>
+                    <td class="td-name"><?php echo htmlspecialchars($row['Name']); ?></td>
+                    <td class="td-email"><?php echo htmlspecialchars($row['Email']); ?></td>
+                    <td><span class="cat-pill <?php echo $catClass; ?>"><?php echo htmlspecialchars($row['Category']); ?></span></td>
+                    <td class="question-preview"><?php echo htmlspecialchars(mb_substr($row['Question'], 0, 60)) . (mb_strlen($row['Question']) > 60 ? '…' : ''); ?></td>
+                    <td class="question-preview" style="color:<?php echo $row['Answer'] ? '#aaa' : '#555'; ?>">
+                        <?php echo $row['Answer'] ? htmlspecialchars(mb_substr($row['Answer'], 0, 60)) . (mb_strlen($row['Answer']) > 60 ? '…' : '') : 'No answer'; ?>
+                    </td>
+                    <td class="td-date"><?php echo date('M j, Y', strtotime($row['Submitted_At'])); ?></td>
+                    <td onclick="event.stopPropagation()">
+                        <div class="action-btns">
+                            <a href="closed_tickets.php?reopen=<?php echo $row['ID']; ?>" class="btn-reopen-ghost">Reopen</a>
+                            <a href="closed_tickets.php?delete=<?php echo $row['ID']; ?>" class="btn-delete-pill"
+                               onclick="return confirm('Delete this ticket?')">Delete</a>
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Detail row -->
+                <tr class="detail-row" id="body-<?php echo $row['ID']; ?>">
+                    <td colspan="8" class="detail-td">
+                        <div class="detail-inner">
+                            <div class="detail-cols">
+                                <div class="detail-block detail-question-block">
+                                    <div class="detail-label">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                        Full Question
+                                    </div>
+                                    <div class="detail-text" style="color:#fff;margin-bottom:18px;"><?php echo nl2br(htmlspecialchars($row['Question'])); ?></div>
+
+                                    <?php if (!empty($row['Follow_Up'])): ?>
+                                    <div class="detail-label" style="color:#f0a500;margin-bottom:6px;">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                        User Follow-up
+                                    </div>
+                                    <div class="detail-text" style="color:#ccc;margin-bottom:18px;"><?php echo nl2br(htmlspecialchars($row['Follow_Up'])); ?></div>
+                                    <?php endif; ?>
+
+                                    <div class="detail-label" style="margin-bottom:6px;">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                        Answer
+                                    </div>
+                                    <div class="detail-text answer-text">
+                                        <?php echo $row['Answer'] ? nl2br(htmlspecialchars($row['Answer'])) : '<span class="no-answer">No answer was provided.</span>'; ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+
+                <?php endwhile; ?>
+            <?php else: ?>
+                <tr class="empty-row">
+                    <td colspan="8">
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                </svg>
+                            </div>
+                            <div class="empty-title">No closed tickets<?php echo $category ? ' in this category' : ''; ?></div>
+                            <div class="empty-sub">Closed tickets<?php echo $category ? ' for ' . htmlspecialchars($category) : ''; ?> will appear here.</div>
+                        </div>
+                    </td>
+                </tr>
+            <?php endif; ?>
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+<!-- Logout Modal -->
+<div class="modal-overlay" id="logoutModal">
+    <div class="modal-box">
+        <h2>Logout</h2>
+        <p>Are you sure you want to logout?</p>
+        <div class="modal-buttons">
+            <a href="logout.php" class="btn-confirm">Yes, Logout</a>
+            <button onclick="closeModal()" class="btn-cancel">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleTicket(id) {
+    document.getElementById('body-' + id).classList.toggle('detail-expanded');
+}
+function confirmLogout() { document.getElementById('logoutModal').style.display = 'flex'; }
+function closeModal()     { document.getElementById('logoutModal').style.display = 'none'; }
+</script>
+</body>
+</html>

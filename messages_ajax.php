@@ -1,0 +1,188 @@
+<?php
+require_once 'includes/functions.php';
+require_once 'includes/db.php';
+start_session();
+header('Content-Type: application/json');
+
+if (!isset($_SESSION['user_id'])) {
+    echo json_encode(['success' => false, 'error' => 'Not authenticated']);
+    exit;
+}
+
+$uid    = (int)$_SESSION['user_id'];
+$action = $_POST['action'] ?? $_GET['action'] ?? '';
+
+// Per-conversation shared-key store (salt + verifier)
+$conn->query("CREATE TABLE IF NOT EXISTS conversation_keys (
+    convo_key   VARCHAR(64) PRIMARY KEY,
+    salt        VARCHAR(128) NOT NULL,
+    verifier    MEDIUMTEXT,
+    verifier_iv VARCHAR(128),
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+)");
+
+$conn->query("CREATE TABLE IF NOT EXISTS messages (
+    id                INT AUTO_INCREMENT PRIMARY KEY,
+    sender_id         INT NOT NULL,
+    recipient_id      INT NOT NULL,
+    encrypted_content MEDIUMTEXT NOT NULL,
+    content_iv        VARCHAR(128) NOT NULL,
+    encrypted_key_sender    MEDIUMTEXT,
+    encrypted_key_recipient MEDIUMTEXT,
+    sent_at           DATETIME DEFAULT CURRENT_TIMESTAMP,
+    is_read           TINYINT(1) DEFAULT 0,
+    FOREIGN KEY (sender_id)    REFERENCES users(ID) ON DELETE CASCADE,
+    FOREIGN KEY (recipient_id) REFERENCES users(ID) ON DELETE CASCADE
+)");
+
+// Deterministic key identifying a conversation between two users
+function convo_key($a, $b) {
+    $lo = min($a, $b);
+    $hi = max($a, $b);
+    return "$lo-$hi";
+}
+
+switch ($action) {
+
+    // Gate the Messages page — verify the user's account password
+    case 'verify_password':
+        $password = $_POST['password'] ?? '';
+        if ($password === '') { echo json_encode(['success' => false]); exit; }
+        $stmt = $conn->prepare("SELECT Password FROM users WHERE ID = ?");
+        $stmt->bind_param("i", $uid);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        $ok = $row && hash('sha256', $password) === $row['Password'];
+        echo json_encode(['success' => (bool)$ok]);
+        break;
+
+    // Return (and lazily create) the shared salt + verifier for a conversation
+    case 'get_convo_info':
+        $other = (int)($_GET['user_id'] ?? 0);
+        if (!$other) { echo json_encode(['success' => false]); exit; }
+        $ck = convo_key($uid, $other);
+        $stmt = $conn->prepare("SELECT salt, verifier, verifier_iv FROM conversation_keys WHERE convo_key = ?");
+        $stmt->bind_param("s", $ck);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $stmt->close();
+        if ($res->num_rows === 0) {
+            $salt = base64_encode(random_bytes(16));
+            $ins = $conn->prepare("INSERT INTO conversation_keys (convo_key, salt) VALUES (?, ?)");
+            $ins->bind_param("ss", $ck, $salt);
+            $ins->execute();
+            $ins->close();
+            echo json_encode(['success' => true, 'salt' => $salt, 'has_verifier' => false]);
+        } else {
+            $row = $res->fetch_assoc();
+            echo json_encode([
+                'success'      => true,
+                'salt'         => $row['salt'],
+                'has_verifier' => !empty($row['verifier']),
+                'verifier'     => $row['verifier'],
+                'verifier_iv'  => $row['verifier_iv']
+            ]);
+        }
+        break;
+
+    // Set the verifier the first time a passphrase is established (first-writer-wins)
+    case 'set_convo_verifier':
+        $other    = (int)($_POST['other_id'] ?? 0);
+        $verifier = $_POST['verifier'] ?? '';
+        $viv      = $_POST['verifier_iv'] ?? '';
+        if (!$other || !$verifier || !$viv) { echo json_encode(['success' => false]); exit; }
+        $ck = convo_key($uid, $other);
+        $stmt = $conn->prepare("UPDATE conversation_keys SET verifier = ?, verifier_iv = ?
+                                WHERE convo_key = ? AND (verifier IS NULL OR verifier = '')");
+        $stmt->bind_param("sss", $verifier, $viv, $ck);
+        $stmt->execute();
+        $stmt->close();
+        echo json_encode(['success' => true]);
+        break;
+
+    case 'get_users':
+        $r = $conn->query("
+            SELECT ID, Username FROM users
+            WHERE ID != $uid AND Username != 'admin'
+            ORDER BY Username
+        ");
+        $users = [];
+        while ($row = $r->fetch_assoc()) $users[] = $row;
+        echo json_encode(['success' => true, 'users' => $users]);
+        break;
+
+    case 'get_conversations':
+        $r = $conn->query("
+            SELECT
+                u.ID         AS other_id,
+                u.Username   AS other_name,
+                lm.sent_at,
+                lm.sender_id AS last_sender_id,
+                (SELECT COUNT(*) FROM messages
+                 WHERE sender_id = u.ID AND recipient_id = $uid AND is_read = 0) AS unread
+            FROM (
+                SELECT
+                    CASE WHEN sender_id = $uid THEN recipient_id ELSE sender_id END AS other_id,
+                    MAX(id) AS last_id
+                FROM messages
+                WHERE (sender_id = $uid OR recipient_id = $uid)
+                  AND (encrypted_key_sender = '' OR encrypted_key_sender IS NULL)
+                GROUP BY other_id
+            ) conv
+            JOIN users    u  ON u.ID  = conv.other_id
+            JOIN messages lm ON lm.id = conv.last_id
+            ORDER BY lm.sent_at DESC
+        ");
+        $convs = [];
+        while ($row = $r->fetch_assoc()) $convs[] = $row;
+        echo json_encode(['success' => true, 'conversations' => $convs, 'my_id' => $uid]);
+        break;
+
+    case 'get_messages':
+        $other = (int)($_GET['user_id'] ?? 0);
+        if (!$other) { echo json_encode(['success' => false]); exit; }
+        // Drop legacy RSA-scheme messages — they can never decrypt with a shared key.
+        // New shared-key messages always store an empty encrypted_key_sender.
+        $conn->query("DELETE FROM messages
+            WHERE ((sender_id = $uid AND recipient_id = $other) OR (sender_id = $other AND recipient_id = $uid))
+              AND encrypted_key_sender IS NOT NULL AND encrypted_key_sender <> ''");
+        $conn->query("UPDATE messages SET is_read = 1 WHERE sender_id = $other AND recipient_id = $uid");
+        $r = $conn->query("
+            SELECT id, sender_id, encrypted_content, content_iv, sent_at
+            FROM messages
+            WHERE (sender_id = $uid AND recipient_id = $other)
+               OR (sender_id = $other AND recipient_id = $uid)
+            ORDER BY sent_at ASC
+        ");
+        $msgs = [];
+        while ($row = $r->fetch_assoc()) $msgs[] = $row;
+        echo json_encode(['success' => true, 'messages' => $msgs, 'my_id' => $uid]);
+        break;
+
+    case 'send_message':
+        $recipient_id = (int)($_POST['recipient_id'] ?? 0);
+        $ec = $_POST['encrypted_content'] ?? '';
+        $iv = $_POST['content_iv'] ?? '';
+        if (!$recipient_id || !$ec || !$iv) {
+            echo json_encode(['success' => false, 'error' => 'Missing fields']); exit;
+        }
+        $stmt = $conn->prepare("INSERT INTO messages
+            (sender_id, recipient_id, encrypted_content, content_iv, encrypted_key_sender, encrypted_key_recipient)
+            VALUES (?,?,?,?,'','')");
+        $stmt->bind_param("iiss", $uid, $recipient_id, $ec, $iv);
+        $stmt->execute();
+        $new_id = $conn->insert_id;
+        $stmt->close();
+        echo json_encode(['success' => true, 'id' => $new_id]);
+        break;
+
+    case 'unread_count':
+        $r = $conn->query("SELECT COUNT(*) as c FROM messages WHERE recipient_id = $uid AND is_read = 0");
+        echo json_encode(['count' => (int)$r->fetch_assoc()['c']]);
+        break;
+
+    default:
+        echo json_encode(['success' => false, 'error' => 'Unknown action']);
+}
+?>

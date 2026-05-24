@@ -1,0 +1,148 @@
+/* ─── Hash Visualizer — algorithm card styles ───────────── */
+
+.hash-algo-section {
+    margin-bottom: 25px;
+}
+
+.hash-algo-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 0;
+    padding: 0;
+}
+
+.hash-algo-card {
+    background: #0f0f1a;
+    border: 1px solid #2a2a4a;
+    border-radius: 10px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.2s;
+}
+
+.hash-algo-card:hover {
+    border-color: #3a3a6a;
+}
+
+/* Card top row */
+.hash-algo-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.hash-algo-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.hash-algo-name {
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: 'Space Mono', monospace;
+}
+
+.hash-algo-bits {
+    color: #444;
+    font-size: 11px;
+    font-family: monospace;
+}
+
+.hash-algo-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.hash-algo-speed {
+    color: #444;
+    font-size: 11px;
+    font-family: monospace;
+    white-space: nowrap;
+}
+
+/* Security status badges — mirrors .strength-badge */
+.hash-status-badge {
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+.hash-status-broken {
+    background: rgba(255, 50, 50, 0.15);
+    color: #ff6666;
+    border: 1px solid #ff3232;
+}
+
+.hash-status-fast {
+    background: rgba(240, 165, 0, 0.15);
+    color: #f0a500;
+    border: 1px solid #f0a500;
+}
+
+.hash-status-strong {
+    background: rgba(0, 200, 100, 0.15);
+    color: #00c864;
+    border: 1px solid #00c864;
+}
+
+/* Hash value display */
+.hash-value-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: #080810;
+    border: 1px solid #1e1e3a;
+    border-radius: 7px;
+    padding: 10px 14px;
+}
+
+.hash-value {
+    flex: 1;
+    color: #00c8ff;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    word-break: break-all;
+    line-height: 1.6;
+    white-space: pre-wrap;
+}
+
+.hash-copy-btn {
+    flex-shrink: 0;
+    padding: 5px 12px;
+    background: transparent;
+    border: 1px solid #2a2a4a;
+    border-radius: 6px;
+    color: #666;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    margin-top: 2px;
+}
+
+.hash-copy-btn:hover {
+    border-color: #00c8ff;
+    color: #00c8ff;
+}
+
+/* Security note at bottom of each card */
+.hash-algo-note {
+    color: #666;
+    font-size: 13px;
+    line-height: 1.6;
+    padding-top: 6px;
+    border-top: 1px solid #1e1e3a;
+    margin: 0;
+}

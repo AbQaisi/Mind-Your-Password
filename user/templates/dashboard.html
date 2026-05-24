@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Mind Your Password</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/user.css">
+</head>
+<body>
+
+<?php $nav_active = 'dashboard'; include __DIR__ . '/sidebar.php'; ?>
+
+<div class="main-content">
+    <div class="topbar">
+        <h1>Dashboard</h1>
+        <span>Welcome, <?php echo htmlspecialchars($_SESSION['username']); ?>!</span>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3>Total Tests</h3>
+            <p><?php echo $test_count; ?></p>
+        </div>
+        <div class="stat-card">
+            <h3>Strong Passwords</h3>
+            <p><?php echo $strong_count; ?></p>
+        </div>
+        <div class="stat-card">
+            <h3>Open Tickets</h3>
+            <p><?php echo $open_tickets; ?></p>
+        </div>
+    </div>
+
+    <div class="ask-myp-banner" style="background:linear-gradient(135deg,rgba(0,200,255,0.12),rgba(100,0,255,0.10));border:1px solid rgba(0,200,255,0.3);border-radius:14px;padding:24px 28px;margin-bottom:28px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;">
+        <div>
+            <h3 style="margin:0 0 6px;font-size:17px;color:#fff;">Have a security question?</h3>
+            <p style="margin:0;font-size:13px;color:#aaa;">Submit your question to our expert and get a personalized reply in <strong style="color:#00c8ff;">My Tickets</strong>.</p>
+        </div>
+        <a href="../index.php#expert" style="display:inline-block;background:#00c8ff;color:#0a0a14;font-weight:700;font-size:14px;padding:11px 24px;border-radius:8px;text-decoration:none;white-space:nowrap;transition:opacity .2s;" onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">Ask MYP</a>
+    </div>
+
+    <div class="tips-section">
+        <h2>Password Security Tips</h2>
+        <div class="tips-grid">
+            <div class="tip-card">
+                <h4>Use 12+ Characters</h4>
+                <p>Longer passwords are much harder to crack. Aim for at least 12 characters.</p>
+            </div>
+            <div class="tip-card">
+                <h4>Mix Character Types</h4>
+                <p>Use uppercase, lowercase, numbers and symbols together.</p>
+            </div>
+            <div class="tip-card">
+                <h4>Avoid Personal Info</h4>
+                <p>Never use your name, birthday or common words in your password.</p>
+            </div>
+            <div class="tip-card">
+                <h4>Don't Reuse Passwords</h4>
+                <p>Use a unique password for every account you have.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="recent-section">
+        <h2>Recent Password Tests</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Password Tested</th>
+                    <th>Strength</th>
+                    <th>Feedback</th>
+                    <th>Date & Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if ($recent_tests->num_rows > 0): ?>
+                    <?php while ($row = $recent_tests->fetch_assoc()):
+                        $lvl = strtolower($row['Strength_Level']);
+                        if (strpos($lvl, 'very strong') !== false)       { $bcls = 'badge-very-strong'; }
+                        elseif (strpos($lvl, 'strong') !== false)         { $bcls = 'badge-strong'; }
+                        elseif (strpos($lvl, 'medium') !== false || strpos($lvl, 'moderate') !== false) { $bcls = 'badge-medium'; }
+                        else                                              { $bcls = 'badge-weak'; }
+                    ?>
+                    <tr>
+                        <td class="password-cell"><?php echo htmlspecialchars($row['Password_Entered']); ?></td>
+                        <td><span class="badge <?php echo $bcls; ?>"><?php echo htmlspecialchars($row['Strength_Level']); ?></span></td>
+                        <td><?php echo htmlspecialchars($row['Feedback']); ?></td>
+                        <td><?php echo htmlspecialchars($row['Test_Date_Time']); ?></td>
+                    </tr>
+                    <?php endwhile; ?>
+                <?php else: ?>
+                    <tr>
+                        <td colspan="4" style="text-align:center; color:#888;">
+                            No tests yet. <a href="test_password.php" style="color:#00c8ff;">Test your first password!</a>
+                        </td>
+                    </tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Logout Modal -->
+<div class="modal-overlay" id="logoutModal">
+    <div class="modal-box">
+        <h2>Logout</h2>
+        <p>Are you sure you want to logout?</p>
+        <div class="modal-buttons">
+            <a href="logout.php" class="btn-confirm">Yes, Logout</a>
+            <button onclick="closeModal()" class="btn-cancel">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmLogout() { document.getElementById('logoutModal').style.display = 'flex'; }
+function closeModal()    { document.getElementById('logoutModal').style.display = 'none'; }
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+.action-badge {
+    background: rgba(0, 200, 255, 0.15);
+    color: #00c8ff;
+    padding: 5px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid rgba(0, 200, 255, 0.3);
+    letter-spacing: 0.5px;
+}
+.btn-delete{
+    padding: 6px 14px;
+    background: #ff3232;
+    color: #fff;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: bold;
+    transition: background 0.3s;
+}

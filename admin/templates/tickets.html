@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tickets - Mind Your Password</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=2">
+    <link rel="stylesheet" href="../assets/css/tickets.css">
+</head>
+<body>
+
+<?php $nav_active = 'tickets'; include __DIR__ . '/sidebar.php'; ?>
+
+<div class="main-content">
+    <div class="topbar">
+        <h1>Tickets</h1>
+        <span>Welcome, <?php echo htmlspecialchars($_SESSION['username']); ?>!</span>
+    </div>
+
+    <div class="stats-grid" style="margin-bottom:30px;">
+        <div class="stat-card">
+            <h3>Total Tickets</h3>
+            <p><?php echo $total_count; ?></p>
+        </div>
+        <div class="stat-card">
+            <h3>Open</h3>
+            <p style="color:#00c864;"><?php echo $open_count; ?></p>
+        </div>
+        <div class="stat-card">
+            <h3>Closed</h3>
+            <p style="color:#888;"><?php echo $total_count - $open_count; ?></p>
+        </div>
+    </div>
+
+    <!-- ── TABLE ── -->
+    <div class="recent-section">
+        <div class="tk-section-head">
+            <h2>Open Tickets</h2>
+            <?php if ($open_count > 0): ?>
+                <span class="tk-awaiting"><?php echo $open_count; ?> awaiting reply</span>
+            <?php endif; ?>
+        </div>
+
+        <div class="tk-table-wrap">
+        <table class="tk-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Category</th>
+                    <th>Question</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php if ($tickets->num_rows > 0): ?>
+                <?php while ($row = $tickets->fetch_assoc()):
+                    $catKey = strtolower(explode(' ', $row['Category'])[0]);
+                    $catClass = match($catKey) {
+                        'password' => 'cat-password',
+                        'phishing' => 'cat-phishing',
+                        'hacking'  => 'cat-hacking',
+                        'online'   => 'cat-online',
+                        default    => 'cat-other'
+                    };
+                    $isOpen = $row['Status'] === 'open';
+                ?>
+                <tr class="ticket-row <?php echo $isOpen ? 'row-open' : 'row-closed'; ?>"
+                    onclick="toggleTicket(<?php echo $row['ID']; ?>)">
+                    <td class="td-id">#<?php echo $row['ID']; ?></td>
+                    <td class="td-name"><?php echo htmlspecialchars($row['Name']); ?></td>
+                    <td class="td-email"><?php echo htmlspecialchars($row['Email']); ?></td>
+                    <td><span class="cat-pill <?php echo $catClass; ?>"><?php echo htmlspecialchars($row['Category']); ?></span></td>
+                    <td class="question-preview"><?php echo htmlspecialchars(mb_substr($row['Question'], 0, 60)) . (mb_strlen($row['Question']) > 60 ? '…' : ''); ?></td>
+                    <td>
+                        <?php if ($isOpen): ?>
+                            <span class="badge badge-open"><span class="dot-pulse"></span>Open</span>
+                        <?php else: ?>
+                            <span class="badge badge-closed">Closed</span>
+                        <?php endif; ?>
+                    </td>
+                    <td class="td-date"><?php echo date('M j, Y', strtotime($row['Submitted_At'])); ?></td>
+                    <td onclick="event.stopPropagation()">
+                        <div class="action-btns">
+                            <a href="tickets.php?toggle=<?php echo $row['ID']; ?>" class="<?php echo $isOpen ? 'btn-close-ghost' : 'btn-reopen-ghost'; ?>">
+                                <?php echo $isOpen ? 'Close' : 'Reopen'; ?>
+                            </a>
+                            <a href="tickets.php?delete=<?php echo $row['ID']; ?>" class="btn-delete-pill"
+                               onclick="return confirm('Delete this ticket?')">Delete</a>
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Detail row -->
+                <tr class="detail-row <?php echo $isOpen ? 'detail-expanded' : ''; ?>" id="body-<?php echo $row['ID']; ?>">
+                    <td colspan="8" class="detail-td">
+                        <div class="detail-inner">
+                            <div class="detail-cols">
+                                <div class="detail-block detail-question-block">
+                                    <div class="detail-label">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                        Full Question
+                                    </div>
+                                    <div class="detail-text"><?php echo nl2br(htmlspecialchars($row['Question'])); ?></div>
+                                </div>
+
+                                <?php if (!empty($row['Follow_Up'])): ?>
+                                <div class="detail-block" style="border-left:3px solid #f0a500;padding-left:14px;">
+                                    <div class="detail-label" style="color:#f0a500;">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                        Previous Answer
+                                    </div>
+                                    <div class="detail-text" style="opacity:0.6;"><?php echo nl2br(htmlspecialchars($row['Answer'] ?? '')); ?></div>
+                                    <div class="detail-label" style="color:#f0a500;margin-top:14px;">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                        User Follow-up
+                                    </div>
+                                    <div class="detail-text"><?php echo nl2br(htmlspecialchars($row['Follow_Up'])); ?></div>
+                                </div>
+                                <?php endif; ?>
+
+                                <?php if ($isOpen): ?>
+                                <form method="POST" action="tickets.php" class="detail-block detail-answer-form">
+                                    <input type="hidden" name="answer_id" value="<?php echo $row['ID']; ?>">
+                                    <div class="detail-label">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <?php echo !empty($row['Follow_Up']) ? 'Your Reply' : 'Your Answer'; ?>
+                                    </div>
+                                    <textarea name="answer" class="answer-textarea" placeholder="<?php echo !empty($row['Follow_Up']) ? 'Write your reply to the follow-up…' : 'Write your answer here…'; ?>" required></textarea>
+                                    <div class="detail-actions">
+                                        <button type="submit" class="btn-submit-answer">Submit &amp; Close</button>
+                                        <a href="tickets.php?toggle=<?php echo $row['ID']; ?>" class="btn-close-muted">Close Without Answer</a>
+                                    </div>
+                                </form>
+                                <?php else: ?>
+                                <div class="detail-block detail-answer-block">
+                                    <div class="detail-label">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                        Answer
+                                    </div>
+                                    <div class="detail-text answer-text">
+                                        <?php echo $row['Answer'] ? nl2br(htmlspecialchars($row['Answer'])) : '<span class="no-answer">No answer was provided.</span>'; ?>
+                                    </div>
+                                </div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+
+                <?php endwhile; ?>
+            <?php else: ?>
+                <tr class="empty-row">
+                    <td colspan="8">
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                </svg>
+                            </div>
+                            <div class="empty-title">No tickets yet</div>
+                            <div class="empty-sub">Questions submitted via the Ask MYP form will appear here.</div>
+                        </div>
+                    </td>
+                </tr>
+            <?php endif; ?>
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+<!-- Logout Modal -->
+<div class="modal-overlay" id="logoutModal">
+    <div class="modal-box">
+        <h2>Logout</h2>
+        <p>Are you sure you want to logout?</p>
+        <div class="modal-buttons">
+            <a href="logout.php" class="btn-confirm">Yes, Logout</a>
+            <button onclick="closeModal()" class="btn-cancel">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleTicket(id) {
+    document.getElementById('body-' + id).classList.toggle('detail-expanded');
+}
+function confirmLogout() { document.getElementById('logoutModal').style.display = 'flex'; }
+function closeModal()     { document.getElementById('logoutModal').style.display = 'none'; }
+</script>
+</body>
+</html>

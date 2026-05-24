@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Mind Your Password</title>
+    <link rel="stylesheet" href="../assets/css/admin.css?v=2">
+</head>
+<body>
+
+<?php $nav_active = 'dashboard'; include __DIR__ . '/sidebar.php'; ?>
+
+<div class="main-content">
+    <div class="topbar">
+        <h1>Dashboard</h1>
+        <span>Welcome, <?php echo $_SESSION['username']; ?>!</span>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3>Total Users</h3>
+            <p><?php echo $total_users; ?></p>
+        </div>
+        <div class="stat-card">
+            <h3>Password Tests</h3>
+            <p><?php echo $total_tests; ?></p>
+        </div>
+        <div class="stat-card">
+            <h3>Total Logs</h3>
+            <p><?php echo $total_logs; ?></p>
+        </div>
+    </div>
+
+    <div class="recent-section">
+        <h2>Recent Activity</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Date & Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php while ($row = $logs->fetch_assoc()): ?>
+                <tr>
+                    <td><?php echo $row['Username']; ?></td>
+                    <td><?php echo $row['Action']; ?></td>
+                    <td><?php echo $row['Date_Time']; ?></td>
+                </tr>
+                <?php endwhile; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+<!-- Logout Modal -->
+<div class="modal-overlay" id="logoutModal">
+    <div class="modal-box">
+        <h2>Logout</h2>
+        <p>Are you sure you want to logout?</p>
+        <div class="modal-buttons">
+            <a href="logout.php" class="btn-confirm">Yes, Logout</a>
+            <button onclick="closeModal()" class="btn-cancel">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmLogout() {
+    document.getElementById('logoutModal').style.display = 'flex';
+}
+
+function closeModal() {
+    document.getElementById('logoutModal').style.display = 'none';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,318 @@
+/* ═══════════════════════════════════════════════════
+   PAGE — body bg matches admin.css (#0f0f1a)
+   Title override: white instead of admin.css cyan
+═══════════════════════════════════════════════════ */
+.topbar h1 { color: #fff !important; }
+
+/* ═══════════════════════════════════════════════════
+   STAT CARDS — match .form-card
+═══════════════════════════════════════════════════ */
+.stat-card {
+    background: #1a1a2e !important;
+    border: 1px solid #2a2a4a !important;
+    border-radius: 12px !important;
+    padding: 25px !important;
+    text-align: center !important;
+    transition: transform 0.3s !important;
+    box-shadow: none !important;
+}
+.stat-card h3 { color: #aaa !important;    font-size: 13px !important; margin-bottom: 10px !important; }
+.stat-card p  { color: #00c8ff !important; font-size: 36px !important; font-weight: bold !important; }
+
+/* ═══════════════════════════════════════════════════
+   SECTION HEADER
+═══════════════════════════════════════════════════ */
+.tk-section-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+.tk-section-head h2 { color: #fff; font-size: 18px; font-weight: 700; margin: 0; }
+
+.tk-awaiting {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: rgba(0,200,100,0.15);
+    color: #00c864;
+    border: 1px solid rgba(0,200,100,0.35);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* ═══════════════════════════════════════════════════
+   TABLE WRAPPER
+═══════════════════════════════════════════════════ */
+.tk-table-wrap {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #2a2a4a;
+}
+
+/* ═══════════════════════════════════════════════════
+   TABLE
+═══════════════════════════════════════════════════ */
+.tk-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #1a1a2e;
+    border-radius: 0;
+    overflow: visible;
+}
+
+.tk-table thead tr { background: #16213e; }
+
+.tk-table th {
+    padding: 14px 16px;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #00c8ff;
+    font-weight: 700;
+    text-align: left;
+    border-bottom: 1px solid #2a2a4a;
+    white-space: nowrap;
+}
+
+.tk-table td {
+    padding: 14px 16px;
+    font-size: 14px;
+    color: #fff;
+    border-top: 1px solid #2a2a4a;
+    vertical-align: middle;
+}
+
+/* ── TICKET ROWS ── */
+.ticket-row { cursor: pointer; }
+.ticket-row:hover td { background: rgba(0,200,255,0.03) !important; color: #fff; }
+.ticket-row:hover td:first-child { box-shadow: inset 3px 0 0 #00c8ff; }
+
+.ticket-row:nth-child(4n+3) td { background: rgba(255,255,255,0.02); }
+
+.row-open  td:first-child { box-shadow: inset 3px 0 0 #00c864; }
+.row-open:hover td:first-child { box-shadow: inset 3px 0 0 #00c8ff; }
+
+/* ── CELL STYLES ── */
+.td-id            { font-family: 'Space Mono', monospace; font-size: 12px; color: #aaa; font-weight: 700; }
+.td-name          { font-weight: 600; color: #fff; }
+.td-email         { font-size: 13px; color: #aaa; }
+.td-date          { font-size: 12px; white-space: nowrap; color: #aaa; }
+.question-preview { color: #aaa; font-size: 13px; max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ═══════════════════════════════════════════════════
+   CATEGORY PILLS
+═══════════════════════════════════════════════════ */
+.cat-pill     { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+.cat-password { background: rgba(0,200,255,0.15);   color: #00c8ff; border: 1px solid rgba(0,200,255,0.35); }
+.cat-phishing { background: rgba(240,165,0,0.15);   color: #f0a500; border: 1px solid rgba(240,165,0,0.35); }
+.cat-hacking  { background: rgba(255,50,50,0.15);   color: #ff6666; border: 1px solid rgba(255,50,50,0.35); }
+.cat-online   { background: rgba(180,100,255,0.15); color: #b464ff; border: 1px solid rgba(180,100,255,0.35); }
+.cat-other    { background: rgba(136,136,136,0.12); color: #aaa;    border: 1px solid rgba(136,136,136,0.3); }
+
+/* ═══════════════════════════════════════════════════
+   STATUS BADGES
+═══════════════════════════════════════════════════ */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+.badge-open   { background: rgba(0,200,100,0.15); color: #00c864; border: 1px solid rgba(0,200,100,0.35); }
+.badge-closed { background: rgba(136,136,136,0.1); color: #aaa;   border: 1px solid rgba(136,136,136,0.25); }
+
+.dot-pulse {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #00c864;
+    flex-shrink: 0;
+    animation: dot-pulse 2s ease-in-out infinite;
+}
+@keyframes dot-pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 4px #00c864; }
+    50%       { opacity: 0.45; box-shadow: none; }
+}
+
+/* ═══════════════════════════════════════════════════
+   ACTION BUTTONS
+═══════════════════════════════════════════════════ */
+.action-btns { display: flex; gap: 6px; align-items: center; }
+
+/* Close / Reopen — match .btn-edit (amber) */
+.btn-close-ghost,
+.btn-reopen-ghost {
+    display: inline-block;
+    padding: 6px 14px;
+    background: #f0a500;
+    color: #0f0f1a;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: bold;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.3s;
+}
+.btn-close-ghost:hover,
+.btn-reopen-ghost:hover { background: #d4920a; }
+
+/* Delete — match .btn-delete (red) */
+.btn-delete-pill {
+    display: inline-block;
+    padding: 6px 14px;
+    background: #ff3232;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: bold;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.3s;
+}
+.btn-delete-pill:hover { background: #cc0000; }
+
+/* ═══════════════════════════════════════════════════
+   DETAIL ROW
+═══════════════════════════════════════════════════ */
+.detail-row { display: none; }
+.detail-row.detail-expanded { display: table-row; }
+
+.detail-td {
+    padding: 0 !important;
+    border-top: none !important;
+    width: 100%;
+}
+
+/* Panel — match .form-card */
+.detail-inner {
+    width: 100%;
+    box-sizing: border-box;
+    background: #1a1a2e;
+    border: 1px solid #2a2a4a;
+    border-top: none;
+    border-radius: 0 0 12px 12px;
+    padding: 25px;
+}
+
+.detail-cols {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.detail-block {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    width: 100%;
+    box-sizing: border-box;
+    display: block !important;
+}
+
+/* Hide full question block and all field labels */
+.detail-question-block { display: none !important; }
+.detail-label           { display: none !important; }
+
+/* ── TEXTAREA — match .form-group input ── */
+.answer-textarea {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    background: #0f0f1a;
+    border: 1px solid #2a2a4a;
+    border-radius: 8px;
+    color: #fff;
+    padding: 10px 15px;
+    min-height: 80px;
+    resize: vertical;
+    font-size: 14px;
+    font-family: 'Segoe UI', sans-serif;
+    line-height: 1.55;
+    outline: none;
+    transition: border-color 0.3s;
+}
+.answer-textarea:focus  { border-color: #00c8ff; }
+.answer-textarea::placeholder { color: #555; }
+
+/* ── BUTTON ROW ── */
+.detail-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+/* Submit & Close — match .btn-add */
+.btn-submit-answer {
+    padding: 10px 25px;
+    background: #00c8ff;
+    color: #0f0f1a;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: 'Segoe UI', sans-serif;
+    white-space: nowrap;
+    transition: background 0.3s;
+}
+.btn-submit-answer:hover { background: #00a8d8; }
+
+/* Close Without Answer — match .btn-cancel */
+.btn-close-muted {
+    display: inline-block;
+    padding: 10px 25px;
+    background: #2a2a4a;
+    color: #aaa;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.3s, color 0.3s;
+}
+.btn-close-muted:hover { background: #3a3a5a; color: #fff; }
+
+/* ── CLOSED TICKET ANSWER DISPLAY ── */
+.answer-text { color: #aaa; font-size: 14px; line-height: 1.7; }
+.no-answer   { color: #555; font-style: italic; }
+
+/* ═══════════════════════════════════════════════════
+   EMPTY STATE
+═══════════════════════════════════════════════════ */
+.empty-row td { border: none !important; }
+
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    gap: 12px;
+}
+.empty-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: #1a1a2e;
+    border: 1px solid #2a2a4a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #2a2a4a;
+}
+.empty-title { font-size: 16px; font-weight: 700; color: #888; }
+.empty-sub   { font-size: 13px; color: #555; text-align: center; max-width: 320px; line-height: 1.6; }

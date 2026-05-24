@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hash Visualizer - Mind Your Password</title>
+    <link rel="stylesheet" href="../assets/css/user.css">
+    <link rel="stylesheet" href="../assets/css/test_password.css">
+    <link rel="stylesheet" href="../assets/css/hash_visualizer.css">
+</head>
+<body>
+
+<?php $nav_active = 'hash_visualizer'; include __DIR__ . '/sidebar.php'; ?>
+
+<div class="main-content">
+    <div class="topbar">
+        <h1>Hash Visualizer</h1>
+        <span>Welcome, <?php echo $_SESSION['username']; ?>!</span>
+    </div>
+
+    <!-- Password Input -->
+    <div class="test-card">
+        <h2>Enter a password to visualize its hash</h2>
+        <form method="POST">
+            <div class="input-row">
+                <div class="password-input-wrap">
+                    <input type="password"
+                           name="password"
+                           id="passwordInput"
+                           placeholder="Type any password here..."
+                           required
+                           value="<?php echo isset($_POST['password']) ? htmlspecialchars($_POST['password']) : ''; ?>">
+                    <button type="button" class="toggle-pw-btn" onclick="togglePassword('passwordInput', this)" aria-label="Toggle password visibility">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                            <line x1="1" y1="1" x2="23" y2="23"/>
+                        </svg>
+                    </button>
+                </div>
+                <button type="submit" class="btn-test">Generate Hashes</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Results -->
+    <?php if ($result): ?>
+    <div class="result-card">
+        <div class="strength-header">
+            <h2>Hash Output</h2>
+            <span class="strength-badge strength-weak">1 / 5 Safe</span>
+        </div>
+
+        <div class="score-bar-wrap">
+            <div class="score-bar">
+                <div class="score-fill score-weak" style="width: 20%"></div>
+            </div>
+            <span class="score-label">Only bcrypt is recommended for passwords</span>
+        </div>
+
+        <div class="feedback-section hash-algo-section">
+            <h3>Algorithm Comparison</h3>
+            <div class="hash-algo-list">
+                <?php foreach ($result as $algo): ?>
+                <div class="hash-algo-card">
+                    <div class="hash-algo-header">
+                        <div class="hash-algo-meta">
+                            <span class="hash-algo-name"><?php echo $algo['name']; ?></span>
+                            <span class="hash-algo-bits"><?php echo $algo['bits']; ?></span>
+                        </div>
+                        <div class="hash-algo-right">
+                            <span class="hash-algo-speed"><?php echo $algo['speed']; ?></span>
+                            <span class="hash-status-badge hash-status-<?php echo $algo['status']; ?>"><?php echo $algo['label']; ?></span>
+                        </div>
+                    </div>
+                    <div class="hash-value-wrap">
+                        <code class="hash-value" id="hv-<?php echo strtolower($algo['name']); ?>"><?php echo htmlspecialchars($algo['hash']); ?></code>
+                        <button class="hash-copy-btn" onclick="copyHash('hv-<?php echo strtolower($algo['name']); ?>', this)">Copy</button>
+                    </div>
+                    <p class="hash-algo-note"><?php echo $algo['note']; ?></p>
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+
+        <div class="nist-section">
+
+            <div class="standard-header">
+                <span class="standard-badge nist">Fundamentals</span>
+                <h3>How Password Hashing Works</h3>
+            </div>
+            <div class="nist-grid">
+                <div class="nist-card">
+                    <h4>One-Way Function</h4>
+                    <p>A hash converts input into a fixed-length digest. It is computationally infeasible to reverse — you cannot recover the password from the hash.</p>
+                </div>
+                <div class="nist-card">
+                    <h4>Salting</h4>
+                    <p>A unique random value added to each password before hashing. Makes two identical passwords produce different hashes, defeating rainbow table attacks.</p>
+                </div>
+                <div class="nist-card">
+                    <h4>Key Stretching</h4>
+                    <p>Algorithms like bcrypt repeat hashing thousands of times, making each guess slow. The cost factor can be raised as hardware gets faster.</p>
+                </div>
+                <div class="nist-card">
+                    <h4>Determinism</h4>
+                    <p>The same input always produces the same hash. Verification works by hashing the login attempt and comparing it to the stored hash — no decryption needed.</p>
+                </div>
+            </div>
+
+            <div class="standard-header">
+                <span class="standard-badge iso27001">Attack Methods</span>
+                <h3>How Hashes Get Cracked</h3>
+            </div>
+            <div class="nist-grid">
+                <div class="nist-card">
+                    <h4>Brute Force</h4>
+                    <p>Every possible combination is hashed and compared. Fast algorithms like MD5 make this viable for short passwords using modern GPU hardware.</p>
+                </div>
+                <div class="nist-card">
+                    <h4>Dictionary Attack</h4>
+                    <p>Common passwords from wordlists (e.g. RockYou's 14M entries) are hashed and matched. Most real-world credential cracking starts with this method.</p>
+                </div>
+                <div class="nist-card">
+                    <h4>Rainbow Tables</h4>
+                    <p>Precomputed hash-to-password lookup tables that allow instant cracking of unsalted hashes. Salting every hash renders rainbow tables completely useless.</p>
+                </div>
+                <div class="nist-card">
+                    <h4>Collision Attack</h4>
+                    <p>Finding two inputs that produce the same hash. MD5 and SHA-1 are broken this way — their hashes can be forged without ever knowing the original input.</p>
+                </div>
+            </div>
+
+            <div class="standard-header">
+                <span class="standard-badge iso27002">Best Practice</span>
+                <h3>Choosing the Right Algorithm</h3>
+            </div>
+            <div class="nist-grid">
+                <div class="nist-card">
+                    <h4>Use bcrypt</h4>
+                    <p>The minimum standard for password storage. Includes automatic salting and a configurable cost factor that intentionally slows down brute-force attempts.</p>
+                </div>
+                <div class="nist-card">
+                    <h4>Consider Argon2</h4>
+                    <p>Winner of the Password Hashing Competition. Argon2id is the modern gold standard — adds memory-hardness to make GPU-based attacks significantly more expensive.</p>
+                </div>
+                <div class="nist-card">
+                    <h4>Never Store Plaintext</h4>
+                    <p>Storing passwords as plain text or with reversible encryption is a critical vulnerability. Always use a purpose-built, one-way hashing algorithm.</p>
+                </div>
+                <div class="nist-card">
+                    <h4>Avoid MD5 &amp; SHA-1</h4>
+                    <p>Both are cryptographically broken and must not be used for security purposes. Legacy systems relying on them must be migrated to modern algorithms immediately.</p>
+                </div>
+            </div>
+
+            <div class="standard-header">
+                <span class="standard-badge gdpr">GDPR</span>
+                <h3>Legal &amp; Compliance Requirements</h3>
+            </div>
+            <div class="nist-grid">
+                <div class="nist-card">
+                    <h4>Pseudonymisation</h4>
+                    <p>GDPR Art. 32 requires appropriate technical measures such as pseudonymisation. Proper password hashing qualifies as a security safeguard under this requirement.</p>
+                </div>
+                <div class="nist-card">
+                    <h4>Breach Notification</h4>
+                    <p>If a breach exposes hashed passwords, you must notify authorities within 72 hours. Bcrypt hashes buy time — MD5 hashes are cracked before you finish the report.</p>
+                </div>
+                <div class="nist-card">
+                    <h4>Data Protection by Design</h4>
+                    <p>GDPR mandates building privacy into systems from the start. Choosing a strong hashing algorithm at design time is a core data-protection-by-design obligation.</p>
+                </div>
+                <div class="nist-card">
+                    <h4>Accountability</h4>
+                    <p>Organisations must demonstrate compliance. Using broken algorithms like MD5 for credentials would constitute a failure of due diligence under GDPR Article 5(2).</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <?php endif; ?>
+
+</div>
+
+<!-- Logout Modal -->
+<div class="modal-overlay" id="logoutModal">
+    <div class="modal-box">
+        <h2>Logout</h2>
+        <p>Are you sure you want to logout?</p>
+        <div class="modal-buttons">
+            <a href="logout.php" class="btn-confirm">Yes, Logout</a>
+            <button onclick="closeModal()" class="btn-cancel">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmLogout() {
+    document.getElementById('logoutModal').style.display = 'flex';
+}
+
+function closeModal() {
+    document.getElementById('logoutModal').style.display = 'none';
+}
+
+function togglePassword(inputId, btn) {
+    const input = document.getElementById(inputId);
+    const isHidden = input.type === 'password';
+    input.type = isHidden ? 'text' : 'password';
+    btn.innerHTML = isHidden
+        ? `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`
+        : `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+}
+
+function copyHash(id, btn) {
+    const text = document.getElementById(id).textContent;
+    navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+    });
+}
+</script>
+</body>
+</html>
