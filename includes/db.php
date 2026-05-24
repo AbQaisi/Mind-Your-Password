@@ -1,17 +1,21 @@
 <?php
-$host     = "db";
-$dbname   = "myapp";
-$username = "user";
-$password = "password";
+// Database config — reads environment variables (Railway / managed hosts),
+// falling back to the local Docker Compose defaults.
+$host     = getenv('DB_HOST')     ?: getenv('MYSQLHOST')     ?: 'db';
+$port     = (int)(getenv('DB_PORT') ?: getenv('MYSQLPORT')   ?: 3306);
+$username = getenv('DB_USER')     ?: getenv('MYSQLUSER')     ?: 'user';
+$password = getenv('DB_PASSWORD') ?: getenv('MYSQLPASSWORD') ?: 'password';
+$dbname   = getenv('DB_NAME')     ?: getenv('MYSQLDATABASE') ?: 'myapp';
 
-// Connect without selecting a database first
-$conn = new mysqli($host, $username, $password);
+// Connect without selecting a database first (so we can create it locally if needed)
+$conn = new mysqli($host, $username, $password, '', $port);
 if ($conn->connect_error) {
     die("Connection failed: " . $conn->connect_error);
 }
 
-// Create database if it doesn't exist
-$conn->query("CREATE DATABASE IF NOT EXISTS `$dbname` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+// Create the database if we have privileges (local dev). On managed hosts like
+// Railway the database already exists, so this is suppressed if it fails.
+@$conn->query("CREATE DATABASE IF NOT EXISTS `$dbname` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 $conn->select_db($dbname);
 
 // Create tables if they don't exist
