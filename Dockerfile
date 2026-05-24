@@ -1,5 +1,10 @@
 FROM php:8.2-apache
 
+# Ensure a single Apache MPM is active. mod_php requires mpm_prefork (it is not
+# thread-safe); the base image can have mpm_event enabled too, which causes
+# "More than one MPM loaded" and Apache fails to start. Disable the others.
+RUN a2dismod mpm_event mpm_worker 2>/dev/null; a2enmod mpm_prefork
+
 RUN docker-php-ext-install pdo pdo_mysql mysqli
 
 COPY . /var/www/html/
