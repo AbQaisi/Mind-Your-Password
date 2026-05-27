@@ -1,10 +1,8 @@
 FROM php:8.2-apache
 
-RUN sed -i 's/^/#/' /etc/apache2/mods-enabled/mpm_event.load 2>/dev/null || true; \
-    sed -i 's/^/#/' /etc/apache2/mods-enabled/mpm_event.conf 2>/dev/null || true; \
-    echo "LoadModule mpm_prefork_module /usr/lib/apache2/modules/mod_mpm_prefork.so" > /etc/apache2/mods-enabled/mpm_prefork.load
-
 RUN docker-php-ext-install pdo pdo_mysql mysqli
+
+RUN ls -la /etc/apache2/mods-enabled/ | grep mpm
 
 COPY . /var/www/html/
 
