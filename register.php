@@ -16,21 +16,16 @@ $error = null;
 
 // Handle registration
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    if (!verify_recaptcha()) {
-        $error = "Please complete the reCAPTCHA.";
-        require_once 'includes/templates/register.html';
-        exit();
-    }
-
-    $username = clean_input($_POST['username']);
-    $email = clean_input($_POST['email']);
-    $password = clean_input($_POST['password']);
-    $confirm_password = clean_input($_POST['confirm_password']);
+    $username         = clean_input($_POST['username']);
+    $email            = clean_input($_POST['email']);
+    $password         = trim($_POST['password']);
+    $confirm_password = trim($_POST['confirm_password']);
 
     if ($password !== $confirm_password) {
         $error = "Passwords do not match!";
     } else {
         $check = $conn->query("SELECT ID FROM users WHERE Username = '$username'");
+        if ($check === false) { die("Query failed: " . $conn->error); }
         if ($check->num_rows > 0) {
             $error = "Username already exists!";
         } else {
