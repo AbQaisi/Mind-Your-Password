@@ -8,19 +8,12 @@ $username = $cfg['user'];
 $password = $cfg['pass'];
 $dbname   = $cfg['name'];
 
-// Connect without selecting a database first (so we can create it locally if needed).
-// Use a short connect timeout so an unreachable DB fails fast instead of hanging.
 mysqli_report(MYSQLI_REPORT_OFF);
 $conn = mysqli_init();
 $conn->options(MYSQLI_OPT_CONNECT_TIMEOUT, 5);
-if (!@$conn->real_connect($host, $username, $password, '', $port)) {
+if (!@$conn->real_connect($host, $username, $password, $dbname, $port)) {
     die("Connection failed: " . mysqli_connect_error());
 }
-
-// Create the database if we have privileges (local dev). On managed hosts the
-// database already exists, so this is suppressed if it fails.
-@$conn->query("CREATE DATABASE IF NOT EXISTS `$dbname` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-$conn->select_db($dbname);
 
 // Create tables if they don't exist
 $conn->query("CREATE TABLE IF NOT EXISTS users (
