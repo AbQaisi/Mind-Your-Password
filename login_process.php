@@ -4,11 +4,6 @@ require_once 'includes/functions.php';
 require_once 'includes/db.php';
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    if (!verify_recaptcha()) {
-        header('Location: login.php?error=captcha');
-        exit();
-    }
-
     $username = trim($_POST['username']);
     $password = trim($_POST['password']);
 

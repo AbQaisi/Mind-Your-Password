@@ -1,11 +1,5 @@
 <?php
 
-// ── reCAPTCHA v2 keys ─────────────────────────────────────────────────────
-// Replace these with your real keys from https://www.google.com/recaptcha/admin
-define('RECAPTCHA_SITE_KEY',   'YOUR_RECAPTCHA_SITE_KEY');
-define('RECAPTCHA_SECRET_KEY', 'YOUR_RECAPTCHA_SECRET_KEY');
-// ─────────────────────────────────────────────────────────────────────────────
-
 // Start session if not already started
 function start_session() {
     if (session_status() == PHP_SESSION_NONE) {
@@ -54,19 +48,6 @@ function clean_input($data) {
 // Hash password
 function hash_password($password) {
     return hash('sha256', $password);
-}
-
-// Verify reCAPTCHA v2 response — returns true if valid (or if keys are still placeholder)
-function verify_recaptcha() {
-    if (RECAPTCHA_SECRET_KEY === 'YOUR_RECAPTCHA_SECRET_KEY') return true;
-    $token = $_POST['g-recaptcha-response'] ?? '';
-    if (empty($token)) return false;
-    $response = file_get_contents(
-        'https://www.google.com/recaptcha/api/siteverify?secret=' .
-        urlencode(RECAPTCHA_SECRET_KEY) . '&response=' . urlencode($token)
-    );
-    $data = json_decode($response, true);
-    return !empty($data['success']) && $data['success'] === true;
 }
 
 // Log user actions into the log table

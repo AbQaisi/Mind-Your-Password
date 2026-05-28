@@ -16,15 +16,13 @@ $conn->query("CREATE TABLE IF NOT EXISTS conversation_keys (
 )");
 
 $conn->query("CREATE TABLE IF NOT EXISTS messages (
-    id                      INT AUTO_INCREMENT PRIMARY KEY,
-    sender_id               INT NOT NULL,
-    recipient_id            INT NOT NULL,
-    encrypted_content       MEDIUMTEXT NOT NULL,
-    content_iv              VARCHAR(128) NOT NULL,
-    encrypted_key_sender    MEDIUMTEXT,
-    encrypted_key_recipient MEDIUMTEXT,
-    sent_at                 DATETIME DEFAULT CURRENT_TIMESTAMP,
-    is_read                 TINYINT(1) DEFAULT 0,
+    id                INT AUTO_INCREMENT PRIMARY KEY,
+    sender_id         INT NOT NULL,
+    recipient_id      INT NOT NULL,
+    encrypted_content MEDIUMTEXT NOT NULL,
+    content_iv        VARCHAR(128) NOT NULL,
+    sent_at           DATETIME DEFAULT CURRENT_TIMESTAMP,
+    is_read           TINYINT(1) DEFAULT 0,
     FOREIGN KEY (sender_id)    REFERENCES users(ID) ON DELETE CASCADE,
     FOREIGN KEY (recipient_id) REFERENCES users(ID) ON DELETE CASCADE
 )");

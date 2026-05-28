@@ -131,3 +131,11 @@
     font-size: 28px;
     font-weight: bold;
 }
+
+@media (max-width: 600px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 400px) {
+    .stats-row { grid-template-columns: 1fr; }
+}

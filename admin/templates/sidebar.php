@@ -10,7 +10,11 @@ if (!function_exists('nav_active_class')) {
     }
 }
 ?>
-<div class="sidebar">
+<button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle navigation">
+    <span></span><span></span><span></span>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="sidebar" id="sidebar">
     <div class="sidebar-header">
         <a href="../index.php" style="display:flex;align-items:center;gap:10px;text-decoration:none;">
             <svg viewBox="0 0 42 42" fill="none" style="width:36px;height:36px;flex-shrink:0;">
@@ -57,3 +61,28 @@ if (!function_exists('nav_active_class')) {
         <a href="#" onclick="confirmLogout()">Logout</a>
     </div>
 </div>
+<script>
+(function(){
+    var btn=document.getElementById('mobileMenuBtn');
+    var sb=document.getElementById('sidebar');
+    var ov=document.getElementById('sidebarOverlay');
+    if(!btn||!sb||!ov)return;
+    function closeSidebar(){sb.classList.remove('open');ov.classList.remove('active');btn.classList.remove('active');}
+    btn.addEventListener('click',function(){
+        sb.classList.toggle('open');ov.classList.toggle('active');btn.classList.toggle('active');
+    });
+    ov.addEventListener('click',closeSidebar);
+    document.querySelectorAll('.sidebar nav a').forEach(function(a){a.addEventListener('click',closeSidebar);});
+
+    document.addEventListener('DOMContentLoaded',function(){
+        document.querySelectorAll('.main-content table').forEach(function(t){
+            if(t.closest('.tk-table-wrap')||t.closest('.tbl-scroll'))return;
+            var w=document.createElement('div');
+            w.className='tbl-scroll';
+            w.style.cssText='overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%';
+            t.parentNode.insertBefore(w,t);
+            w.appendChild(t);
+        });
+    });
+})();
+</script>

@@ -70,12 +70,15 @@
             <a href="register.php" class="btn-solid">Get Started</a>
         <?php endif; ?>
     </div>
+    <button class="nav-hamburger" id="navHamburger" aria-label="Toggle navigation">
+        <span></span><span></span><span></span>
+    </button>
 </nav>
 
 <section class="hero">
     <div class="hero-glow"></div>
     <div class="hero-content">
-        <div class="hero-badge">Password Security Platform</div>
+        <div class="hero-badge">ALL-IN-ONE SECURITY PLATFORM</div>
         <h1>Mind Your<br><span>Password</span></h1>
         <p>Test, analyze and strengthen your passwords using industry-standard security guidelines from NIST, ISO 27001, ISO 27002 and GDPR.</p>
         <div class="hero-buttons">
@@ -499,6 +502,23 @@ const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
 }, { threshold: 0.1 });
 document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// Mobile nav toggle
+(function(){
+    var btn = document.getElementById('navHamburger');
+    var links = document.querySelector('.nav-links');
+    if (!btn || !links) return;
+    btn.addEventListener('click', function(){
+        links.classList.toggle('open');
+        btn.classList.toggle('active');
+    });
+    links.querySelectorAll('a').forEach(function(a){
+        a.addEventListener('click', function(){
+            links.classList.remove('open');
+            btn.classList.remove('active');
+        });
+    });
+})();
 </script>
 
 </body>
