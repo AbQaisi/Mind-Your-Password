@@ -13,6 +13,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     // Check if user exists
     $sql = "SELECT * FROM users WHERE Username = ? AND Password = ?";
     $stmt = $conn->prepare($sql);
+    if (!$stmt) {
+        header('Location: login.php?error=1');
+        exit();
+    }
     $stmt->bind_param("ss", $username, $hashed_password);
     $stmt->execute();
     $result = $stmt->get_result();

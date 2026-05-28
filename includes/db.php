@@ -11,8 +11,14 @@ $dbname   = $cfg['name'];
 mysqli_report(MYSQLI_REPORT_OFF);
 $conn = mysqli_init();
 $conn->options(MYSQLI_OPT_CONNECT_TIMEOUT, 5);
-if (!@$conn->real_connect($host, $username, $password, $dbname, $port)) {
+if (!@$conn->real_connect($host, $username, $password, '', $port)) {
     die("Connection failed: " . mysqli_connect_error());
+}
+if (!$conn->select_db($dbname)) {
+    $conn->query("CREATE DATABASE IF NOT EXISTS `$dbname`");
+    if (!$conn->select_db($dbname)) {
+        die("Could not select database: $dbname — " . $conn->error);
+    }
 }
 
 // Create tables if they don't exist
