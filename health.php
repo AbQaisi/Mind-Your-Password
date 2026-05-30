@@ -8,15 +8,6 @@ http_response_code(200);
 
 $out = ['status' => 'ok', 'time' => date('c')];
 
-$f = '/run/app/env.json';
-$out['env_file'] = file_exists($f) ? 'present' : 'missing';
-if (file_exists($f)) {
-    $data = json_decode(@file_get_contents($f), true) ?: [];
-    foreach (['RECAPTCHA_SITE_KEY','RECAPTCHA_SECRET_KEY','APP_HOST'] as $k) {
-        $out['env_keys'][$k] = !empty($data[$k]) ? 'set' : 'empty';
-    }
-}
-
 if (isset($_GET['db'])) {
     require_once __DIR__ . '/includes/db_config.php';
     $cfg = myp_db_config();
