@@ -1,16 +1,15 @@
 #!/bin/bash
 set -e
 
-# Write env vars to a PHP file outside the web root so Apache/mod_php can read
-# them reliably (container env vars aren't always visible to PHP via getenv())
+# Use PHP to safely write env vars — avoids shell injection from unescaped values
 mkdir -p /run/app
-cat > /run/app/env.php << PHPEOF
-<?php
-putenv('RECAPTCHA_SITE_KEY=${RECAPTCHA_SITE_KEY}');
-putenv('RECAPTCHA_SECRET_KEY=${RECAPTCHA_SECRET_KEY}');
-putenv('APP_HOST=${APP_HOST}');
-putenv('RECAPTCHA_DISABLE=${RECAPTCHA_DISABLE}');
-PHPEOF
+php -r "
+  \$vars = ['RECAPTCHA_SITE_KEY','RECAPTCHA_SECRET_KEY','APP_HOST','RECAPTCHA_DISABLE'];
+  \$data = [];
+  foreach (\$vars as \$v) \$data[\$v] = getenv(\$v) ?: '';
+  file_put_contents('/run/app/env.json', json_encode(\$data));
+  chmod('/run/app/env.json', 0600);
+"
 
 # Fix Apache port
 rm -f /etc/apache2/mods-enabled/mpm_event.load \
