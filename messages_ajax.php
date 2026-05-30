@@ -40,13 +40,35 @@ switch ($action) {
 
     case 'verify_password':
         $password = $_POST['password'] ?? '';
-        if ($password === '') { echo json_encode(['success' => false]); exit; }
+        if ($password === '') { echo json_encode(['success' => false, 'error' => 'Enter your password.']); exit; }
+
+        $lock = check_lockout($conn, (string)$uid, 'convo');
+        if ($lock['locked']) {
+            echo json_encode(['success' => false, 'locked' => true, 'seconds_left' => $lock['seconds_left']]);
+            exit;
+        }
+
         $stmt = $conn->prepare("SELECT Password FROM users WHERE ID = ?");
         $stmt->bind_param("i", $uid);
         $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc();
         $stmt->close();
-        echo json_encode(['success' => $row && hash('sha256', $password) === $row['Password']]);
+
+        if ($row && hash('sha256', $password) === $row['Password']) {
+            clear_lockout($conn, (string)$uid, 'convo');
+            echo json_encode(['success' => true]);
+        } else {
+            $lock = record_failure($conn, (string)$uid, 'convo');
+            if ($lock['locked']) {
+                $mins = ceil($lock['seconds_left'] / 60);
+                echo json_encode(['success' => false, 'locked' => true, 'seconds_left' => $lock['seconds_left'],
+                    'error' => 'Too many attempts. Locked for ' . $mins . ' minute' . ($mins !== 1 ? 's' : '') . '.']);
+            } else {
+                $al = $lock['attempts_left'];
+                echo json_encode(['success' => false, 'locked' => false, 'attempts_left' => $al,
+                    'error' => 'Wrong password. ' . $al . ' attempt' . ($al !== 1 ? 's' : '') . ' remaining before lockout.']);
+            }
+        }
         break;
 
     case 'get_convo_info':

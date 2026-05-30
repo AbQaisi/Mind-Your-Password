@@ -24,9 +24,19 @@
     </div>
     <p>Login to your account</p>
 
-    <?php if (isset($_GET['error'])): ?>
+    <?php if ($is_locked ?? false): ?>
+        <div class="error-msg" id="lockoutBanner">
+            Account temporarily locked. Try again in <strong id="lockCountdown"></strong>.
+        </div>
+    <?php elseif (isset($_GET['error']) && $_GET['error'] === 'locked'): ?>
+        <div class="error-msg">Account locked. Please wait before trying again.</div>
+    <?php elseif (isset($_GET['error'])): ?>
         <div class="error-msg">
-            Invalid username or password. Please try again.
+            <?php $al = $attempts_left ?? -1; ?>
+            Invalid username or password.
+            <?php if ($al > 0): ?>
+                <br><small><?php echo $al; ?> attempt<?php echo $al !== 1 ? 's' : ''; ?> remaining before lockout.</small>
+            <?php endif; ?>
         </div>
     <?php endif; ?>
 
@@ -37,14 +47,36 @@
     <form action="login_process.php" method="POST">
         <div class="form-group">
             <label>Username</label>
-            <input type="text" name="username" placeholder="Enter your username" required>
+            <input type="text" name="username" placeholder="Enter your username" required
+                   <?php if ($is_locked ?? false): ?>disabled<?php endif; ?>>
         </div>
         <div class="form-group">
             <label>Password</label>
-            <input type="password" name="password" placeholder="Enter your password" required>
+            <input type="password" name="password" placeholder="Enter your password" required
+                   <?php if ($is_locked ?? false): ?>disabled<?php endif; ?>>
         </div>
-        <button type="submit" class="btn-login">Login</button>
+        <button type="submit" id="loginBtn" class="btn-login"
+                <?php if ($is_locked ?? false): ?>disabled style="opacity:.45;cursor:not-allowed;"<?php endif; ?>>
+            Login
+        </button>
     </form>
+
+    <?php if ($is_locked ?? false): ?>
+    <script>
+    (function() {
+        var end = Date.now() + <?php echo (int)$lockout_seconds; ?> * 1000;
+        var el  = document.getElementById('lockCountdown');
+        function tick() {
+            var left = Math.max(0, Math.round((end - Date.now()) / 1000));
+            var m = Math.floor(left / 60), s = left % 60;
+            el.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+            if (left <= 0) { window.location.href = 'login.php'; }
+            else           { setTimeout(tick, 1000); }
+        }
+        tick();
+    })();
+    </script>
+    <?php endif; ?>
 
     <div class="register-link">
         Don't have an account? <a href="register.php">Register here</a>

@@ -87,4 +87,84 @@ function store_hash_lookup($conn, $word) {
     $stmt->close();
 }
 
+
+// Tier config: threshold = failures before lockout, lock_seconds = lockout duration
+function get_lockout_tiers() {
+    return [
+        0 => ['threshold' => 3, 'lock_seconds' => 300],    // 5 min
+        1 => ['threshold' => 2, 'lock_seconds' => 600],    // 10 min
+        2 => ['threshold' => 1, 'lock_seconds' => 3600],   // 1 hour
+    ];
+}
+
+function check_lockout($conn, $identifier, $type) {
+    $tiers = get_lockout_tiers();
+    $stmt  = $conn->prepare("SELECT fail_count, tier, locked_until FROM login_attempts WHERE identifier = ? AND type = ?");
+    $stmt->bind_param("ss", $identifier, $type);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+
+    if (!$row) {
+        return ['locked' => false, 'seconds_left' => 0, 'attempts_left' => $tiers[0]['threshold'], 'tier' => 0];
+    }
+    $tier = min((int)$row['tier'], 2);
+    if ($row['locked_until']) {
+        $secs = strtotime($row['locked_until']) - time();
+        if ($secs > 0) {
+            return ['locked' => true, 'seconds_left' => $secs, 'attempts_left' => 0, 'tier' => $tier];
+        }
+    }
+    $threshold     = $tiers[$tier]['threshold'];
+    $attempts_left = max(0, $threshold - (int)$row['fail_count']);
+    return ['locked' => false, 'seconds_left' => 0, 'attempts_left' => $attempts_left, 'tier' => $tier];
+}
+
+function record_failure($conn, $identifier, $type) {
+    $tiers = get_lockout_tiers();
+    $stmt  = $conn->prepare("SELECT fail_count, tier, locked_until FROM login_attempts WHERE identifier = ? AND type = ?");
+    $stmt->bind_param("ss", $identifier, $type);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+
+    $fail_count   = $row ? (int)$row['fail_count'] : 0;
+    $tier         = $row ? min((int)$row['tier'], 2) : 0;
+    $locked_until = $row ? $row['locked_until'] : null;
+
+    if ($locked_until && strtotime($locked_until) > time()) {
+        return ['locked' => true, 'seconds_left' => strtotime($locked_until) - time(), 'attempts_left' => 0, 'tier' => $tier];
+    }
+
+    $fail_count++;
+    $threshold = $tiers[$tier]['threshold'];
+
+    if ($fail_count >= $threshold) {
+        $lock_secs  = $tiers[$tier]['lock_seconds'];
+        $new_until  = date('Y-m-d H:i:s', time() + $lock_secs);
+        $new_tier   = min($tier + 1, 2);
+        $new_fails  = 0;
+        $stmt = $conn->prepare("INSERT INTO login_attempts (identifier, type, fail_count, tier, locked_until)
+                                VALUES (?, ?, ?, ?, ?)
+                                ON DUPLICATE KEY UPDATE fail_count=VALUES(fail_count), tier=VALUES(tier), locked_until=VALUES(locked_until)");
+        $stmt->bind_param("ssiis", $identifier, $type, $new_fails, $new_tier, $new_until);
+        $stmt->execute(); $stmt->close();
+        return ['locked' => true, 'seconds_left' => $lock_secs, 'attempts_left' => 0, 'tier' => $tier];
+    }
+
+    $attempts_left = $threshold - $fail_count;
+    $stmt = $conn->prepare("INSERT INTO login_attempts (identifier, type, fail_count, tier, locked_until)
+                            VALUES (?, ?, ?, ?, NULL)
+                            ON DUPLICATE KEY UPDATE fail_count=VALUES(fail_count), locked_until=NULL");
+    $stmt->bind_param("ssii", $identifier, $type, $fail_count, $tier);
+    $stmt->execute(); $stmt->close();
+    return ['locked' => false, 'seconds_left' => 0, 'attempts_left' => $attempts_left, 'tier' => $tier];
+}
+
+function clear_lockout($conn, $identifier, $type) {
+    $stmt = $conn->prepare("DELETE FROM login_attempts WHERE identifier = ? AND type = ?");
+    $stmt->bind_param("ss", $identifier, $type);
+    $stmt->execute(); $stmt->close();
+}
+
 ?>

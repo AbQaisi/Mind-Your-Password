@@ -58,4 +58,13 @@ $conn->query("CREATE TABLE IF NOT EXISTS tickets (
     Status ENUM('open','closed') DEFAULT 'open',
     Submitted_At DATETIME DEFAULT CURRENT_TIMESTAMP
 )");
+
+$conn->query("CREATE TABLE IF NOT EXISTS login_attempts (
+    identifier   VARCHAR(255) NOT NULL,
+    type         VARCHAR(20)  NOT NULL,
+    fail_count   INT          DEFAULT 0,
+    tier         INT          DEFAULT 0,
+    locked_until DATETIME     NULL,
+    PRIMARY KEY (identifier, type)
+)");
 ?>

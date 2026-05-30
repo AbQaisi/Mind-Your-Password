@@ -552,22 +552,49 @@ function showError(id, msg) {
 }
 function hideError(id) { document.getElementById(id).style.display = 'none'; }
 
+function startLockoutCountdown(errorId, inp, btn, btnLabel, seconds) {
+    if (inp) inp.disabled = true;
+    var end = Date.now() + seconds * 1000;
+    function tick() {
+        var left = Math.max(0, Math.round((end - Date.now()) / 1000));
+        var m = Math.floor(left / 60), s = left % 60;
+        var t = m + ':' + (s < 10 ? '0' : '') + s;
+        showError(errorId, 'Too many attempts — try again in ' + t + '.');
+        if (btn) btn.textContent = 'Locked ' + t;
+        if (left <= 0) {
+            if (btn) { btn.disabled = false; btn.textContent = btnLabel; }
+            if (inp) inp.disabled = false;
+            hideError(errorId);
+        } else {
+            setTimeout(tick, 1000);
+        }
+    }
+    tick();
+}
+
 async function unlockPage() {
     const pass = document.getElementById('pageLockPass').value;
     if (!pass) { showError('pageLockError', 'Enter your password.'); return; }
     const btn = document.getElementById('pageLockBtn');
+    const inp = document.getElementById('pageLockPass');
     btn.disabled = true; btn.textContent = 'Checking…';
     hideError('pageLockError');
-    try {
-        const res = await post({ action: 'verify_password', password: pass });
-        if (!res.success) throw new Error('Wrong password. Please try again.');
-        document.getElementById('pageLock').style.display  = 'none';
-        document.getElementById('chatOuter').style.display = 'flex';
-        await loadConversations();
-    } catch (err) {
-        showError('pageLockError', err.message);
+    let res;
+    try { res = await post({ action: 'verify_password', password: pass }); }
+    catch { showError('pageLockError', 'Connection error.'); btn.disabled = false; btn.textContent = 'Unlock Messages'; return; }
+    if (res.locked) {
+        startLockoutCountdown('pageLockError', inp, btn, 'Unlock Messages', res.seconds_left);
+        return;
     }
+    if (!res.success) {
+        showError('pageLockError', res.error || 'Wrong password. Please try again.');
+        btn.disabled = false; btn.textContent = 'Unlock Messages';
+        return;
+    }
+    document.getElementById('pageLock').style.display  = 'none';
+    document.getElementById('chatOuter').style.display = 'flex';
     btn.disabled = false; btn.textContent = 'Unlock Messages';
+    await loadConversations();
 }
 
 async function loadConversations() {
