@@ -1,5 +1,6 @@
 <?php
 require_once 'includes/functions.php';
+require_once 'includes/recaptcha.php';
 start_session();
 
 if (is_logged_in()) {

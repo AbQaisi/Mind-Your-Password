@@ -6,6 +6,9 @@
     <title>Register - Mind Your Password</title>
     <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/register.css">
+    <?php if (recaptcha_site_key()): ?>
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+    <?php endif; ?>
 </head>
 <body>
 
@@ -28,7 +31,7 @@
         <div class="error-msg"><?php echo $error; ?></div>
     <?php endif; ?>
 
-    <form method="POST">
+    <form id="registerForm" method="POST">
         <div class="form-group">
             <label>Username</label>
             <input type="text" name="username" placeholder="Choose a username" required>
@@ -45,7 +48,17 @@
             <label>Confirm Password</label>
             <input type="password" name="confirm_password" placeholder="Repeat your password" required>
         </div>
+        <?php if (recaptcha_site_key()): ?>
+        <button class="btn-register g-recaptcha"
+                data-sitekey="<?php echo htmlspecialchars(recaptcha_site_key()); ?>"
+                data-callback="onRegisterRecaptcha"
+                data-size="invisible">
+            Create Account
+        </button>
+        <script>function onRegisterRecaptcha(){ document.getElementById('registerForm').submit(); }</script>
+        <?php else: ?>
         <button type="submit" class="btn-register">Create Account</button>
+        <?php endif; ?>
     </form>
 
     <div class="login-link">

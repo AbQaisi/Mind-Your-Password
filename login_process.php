@@ -2,6 +2,7 @@
 session_start();
 require_once 'includes/functions.php';
 require_once 'includes/db.php';
+require_once 'includes/recaptcha.php';
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $username = trim($_POST['username'] ?? '');
@@ -9,6 +10,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     if ($username === '') {
         header('Location: login.php?error=1');
+        exit();
+    }
+
+    if (!recaptcha_verify($_POST['g-recaptcha-response'] ?? '')) {
+        header('Location: login.php?error=captcha');
         exit();
     }
 
