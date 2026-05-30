@@ -1,14 +1,18 @@
 <?php
+function recaptcha_env($name) {
+    return getenv($name) ?: ($_ENV[$name] ?? '') ?: ($_SERVER[$name] ?? '') ?: '';
+}
+
 function recaptcha_site_key() {
-    return getenv('RECAPTCHA_SITE_KEY') ?: '';
+    return recaptcha_env('RECAPTCHA_SITE_KEY');
 }
 
 function recaptcha_verify($token) {
-    $secret = getenv('RECAPTCHA_SECRET_KEY') ?: '';
+    $secret = recaptcha_env('RECAPTCHA_SECRET_KEY');
 
     // Keys not configured — only skip in dev (set RECAPTCHA_DISABLE=1 explicitly)
     if (!$secret) {
-        return getenv('RECAPTCHA_DISABLE') === '1';
+        return recaptcha_env('RECAPTCHA_DISABLE') === '1';
     }
 
     // Token missing — always fail when secret is configured
@@ -25,10 +29,12 @@ function recaptcha_verify($token) {
     if (empty($result['success'])) return false;
 
     // Verify the response came from our own hostname
-    $expected_host = getenv('APP_HOST') ?: ($_SERVER['HTTP_HOST'] ?? '');
+    $expected_host = recaptcha_env('APP_HOST') ?: ($_SERVER['HTTP_HOST'] ?? '');
     if ($expected_host && !empty($result['hostname'])) {
         if (strcasecmp($result['hostname'], $expected_host) !== 0) return false;
     }
+
+
 
     return true;
 }
