@@ -1,14 +1,20 @@
 #!/bin/bash
 set -e
 
-# Write env vars to a JSON file readable by www-data (Apache/PHP worker user)
+# Create a directory owned by www-data so only Apache/PHP can access the secrets
+mkdir -p /run/app
+chown www-data:www-data /run/app
+chmod 700 /run/app
+
+# Write env vars as root (root ignores dir permissions), then lock down the file
 php -r "
   \$vars = ['RECAPTCHA_SITE_KEY','RECAPTCHA_SECRET_KEY','APP_HOST','RECAPTCHA_DISABLE'];
   \$data = [];
   foreach (\$vars as \$v) \$data[\$v] = getenv(\$v) ?: '';
-  file_put_contents('/tmp/myp-env.json', json_encode(\$data));
-  chmod('/tmp/myp-env.json', 0644);
+  file_put_contents('/run/app/env.json', json_encode(\$data));
 "
+chown www-data:www-data /run/app/env.json
+chmod 600 /run/app/env.json
 
 # Fix Apache port
 rm -f /etc/apache2/mods-enabled/mpm_event.load \

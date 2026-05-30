@@ -1,6 +1,6 @@
 <?php
 // Load env vars written by entrypoint.sh into PHP's env table
-$_myp_env = '/tmp/myp-env.json';
+$_myp_env = '/run/app/env.json';
 if (file_exists($_myp_env)) {
     $env = json_decode(file_get_contents($_myp_env), true) ?: [];
     foreach ($env as $_k => $_v) if ($_v !== '') putenv("$_k=$_v");
