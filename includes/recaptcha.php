@@ -13,7 +13,7 @@ function recaptcha_env($name) {
 }
 
 function recaptcha_site_key() {
-    return recaptcha_env('RECAPTCHA_SITE_KEY');
+    return recaptcha_env('RECAPTCHA_SITE_KEY') ?: '6Lej4AQtAAAAAK-izVnpm6zRz-kmc6O86wEjFS88';
 }
 
 function recaptcha_verify($token) {
