@@ -40,41 +40,44 @@ switch ($action) {
 
     case 'verify_password':
         $password = $_POST['password'] ?? '';
-        if ($password === '') { echo json_encode(['success' => false, 'error' => 'Enter your password.']); exit; }
-
-        $lock = check_lockout($conn, (string)$uid, 'convo');
-        if ($lock['locked']) {
-            echo json_encode(['success' => false, 'locked' => true, 'seconds_left' => $lock['seconds_left']]);
-            exit;
-        }
-
+        if ($password === '') { echo json_encode(['success' => false]); exit; }
         $stmt = $conn->prepare("SELECT Password FROM users WHERE ID = ?");
         $stmt->bind_param("i", $uid);
         $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc();
         $stmt->close();
+        echo json_encode(['success' => $row && hash('sha256', $password) === $row['Password']]);
+        break;
 
-        if ($row && hash('sha256', $password) === $row['Password']) {
-            clear_lockout($conn, (string)$uid, 'convo');
-            echo json_encode(['success' => true]);
-        } else {
-            $lock = record_failure($conn, (string)$uid, 'convo');
-            if ($lock['locked']) {
-                $mins = ceil($lock['seconds_left'] / 60);
-                echo json_encode(['success' => false, 'locked' => true, 'seconds_left' => $lock['seconds_left'],
-                    'error' => 'Too many attempts. Locked for ' . $mins . ' minute' . ($mins !== 1 ? 's' : '') . '.']);
-            } else {
-                $al = $lock['attempts_left'];
-                echo json_encode(['success' => false, 'locked' => false, 'attempts_left' => $al,
-                    'error' => 'Wrong password. ' . $al . ' attempt' . ($al !== 1 ? 's' : '') . ' remaining before lockout.']);
-            }
-        }
+    case 'report_convo_failure':
+        $other = (int)($_POST['other_id'] ?? 0);
+        if (!$other) { echo json_encode(['success' => false]); exit; }
+        $ck      = convo_key($uid, $other);
+        $lock_id = $uid . '_' . $ck;
+        $lock    = record_failure($conn, $lock_id, 'convo_key');
+        echo json_encode(['success' => true, 'locked' => $lock['locked'],
+                          'seconds_left' => $lock['seconds_left'], 'attempts_left' => $lock['attempts_left']]);
+        break;
+
+    case 'clear_convo_lockout':
+        $other = (int)($_POST['other_id'] ?? 0);
+        if (!$other) { echo json_encode(['success' => false]); exit; }
+        $ck      = convo_key($uid, $other);
+        $lock_id = $uid . '_' . $ck;
+        clear_lockout($conn, $lock_id, 'convo_key');
+        echo json_encode(['success' => true]);
         break;
 
     case 'get_convo_info':
         $other = (int)($_GET['user_id'] ?? 0);
         if (!$other) { echo json_encode(['success' => false]); exit; }
-        $ck = convo_key($uid, $other);
+        $ck      = convo_key($uid, $other);
+        $lock_id = $uid . '_' . $ck;
+        $lock    = check_lockout($conn, $lock_id, 'convo_key');
+        if ($lock['locked']) {
+            echo json_encode(['success' => true, 'locked' => true, 'seconds_left' => $lock['seconds_left']]);
+            exit;
+        }
         $stmt = $conn->prepare("SELECT salt, verifier, verifier_iv FROM conversation_keys WHERE convo_key = ?");
         $stmt->bind_param("s", $ck);
         $stmt->execute();

@@ -576,25 +576,18 @@ async function unlockPage() {
     const pass = document.getElementById('pageLockPass').value;
     if (!pass) { showError('pageLockError', 'Enter your password.'); return; }
     const btn = document.getElementById('pageLockBtn');
-    const inp = document.getElementById('pageLockPass');
     btn.disabled = true; btn.textContent = 'Checking…';
     hideError('pageLockError');
-    let res;
-    try { res = await post({ action: 'verify_password', password: pass }); }
-    catch { showError('pageLockError', 'Connection error.'); btn.disabled = false; btn.textContent = 'Unlock Messages'; return; }
-    if (res.locked) {
-        startLockoutCountdown('pageLockError', inp, btn, 'Unlock Messages', res.seconds_left);
-        return;
+    try {
+        const res = await post({ action: 'verify_password', password: pass });
+        if (!res.success) throw new Error('Wrong password. Please try again.');
+        document.getElementById('pageLock').style.display  = 'none';
+        document.getElementById('chatOuter').style.display = 'flex';
+        await loadConversations();
+    } catch (err) {
+        showError('pageLockError', err.message);
     }
-    if (!res.success) {
-        showError('pageLockError', res.error || 'Wrong password. Please try again.');
-        btn.disabled = false; btn.textContent = 'Unlock Messages';
-        return;
-    }
-    document.getElementById('pageLock').style.display  = 'none';
-    document.getElementById('chatOuter').style.display = 'flex';
     btn.disabled = false; btn.textContent = 'Unlock Messages';
-    await loadConversations();
 }
 
 async function loadConversations() {
@@ -685,18 +678,30 @@ async function unlockConvo() {
     if (isNewConvo && pass !== document.getElementById('convoPassConfirm').value) {
         showError('unlockError', 'The two keys do not match.'); return;
     }
-    const btn = document.getElementById('unlockBtn');
+    const btn   = document.getElementById('unlockBtn');
+    const inp   = document.getElementById('convoPass');
     const label = isNewConvo ? 'Set Key & Start' : 'Unlock & Decrypt';
     btn.disabled = true; btn.textContent = isNewConvo ? 'Setting…' : 'Unlocking…';
     hideError('unlockError');
+
+    let info;
+    try { info = await get({ action: 'get_convo_info', user_id: currentOtherId }); }
+    catch { showError('unlockError', 'Connection error.'); btn.disabled = false; btn.textContent = label; return; }
+    if (!info.success) { showError('unlockError', 'Could not load conversation info.'); btn.disabled = false; btn.textContent = label; return; }
+    if (info.locked) { startLockoutCountdown('unlockError', inp, btn, label, info.seconds_left); return; }
+
     try {
-        const info = await get({ action: 'get_convo_info', user_id: currentOtherId });
-        if (!info.success) throw new Error('Could not load conversation info.');
         const key = await deriveKey(pass, info.salt);
         if (info.has_verifier) {
             let ok = false;
             try { ok = (await decryptText(key, info.verifier, info.verifier_iv)) === VERIFY_STRING; } catch {}
-            if (!ok) throw new Error('Wrong key for this conversation.');
+            if (!ok) {
+                const lr = await post({ action: 'report_convo_failure', other_id: currentOtherId });
+                if (lr.locked) { startLockoutCountdown('unlockError', inp, btn, label, lr.seconds_left); return; }
+                const al = lr.attempts_left;
+                showError('unlockError', 'Wrong key. ' + al + ' attempt' + (al !== 1 ? 's' : '') + ' remaining before lockout.');
+                btn.disabled = false; btn.textContent = label; return;
+            }
         } else {
             const v = await encryptText(key, VERIFY_STRING);
             await post({ action: 'set_convo_verifier', other_id: currentOtherId, verifier: v.encrypted_content, verifier_iv: v.content_iv });
@@ -704,9 +709,15 @@ async function unlockConvo() {
             if (info2.has_verifier) {
                 let ok = false;
                 try { ok = (await decryptText(key, info2.verifier, info2.verifier_iv)) === VERIFY_STRING; } catch {}
-                if (!ok) throw new Error('This conversation already uses a different key.');
+                if (!ok) {
+                    const lr = await post({ action: 'report_convo_failure', other_id: currentOtherId });
+                    if (lr.locked) { startLockoutCountdown('unlockError', inp, btn, label, lr.seconds_left); return; }
+                    showError('unlockError', 'This conversation already uses a different key.');
+                    btn.disabled = false; btn.textContent = label; return;
+                }
             }
         }
+        await post({ action: 'clear_convo_lockout', other_id: currentOtherId });
         currentKey = key;
         document.getElementById('chatUnlock').style.display = 'none';
         const thread = document.getElementById('chatThread');
@@ -717,8 +728,8 @@ async function unlockConvo() {
         pollTimer = setInterval(() => renderMessages(true), 5000);
     } catch (err) {
         showError('unlockError', err.message || 'Could not unlock this conversation.');
+        btn.disabled = false; btn.textContent = label;
     }
-    btn.disabled = false; btn.textContent = label;
 }
 
 function lockConvo() {
