@@ -7,7 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/register.css">
     <?php if (recaptcha_site_key()): ?>
-    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+    <script src="https://www.google.com/recaptcha/api.js?onload=onRecaptchaLoad&render=explicit" async defer></script>
     <?php endif; ?>
 </head>
 <body>
@@ -53,8 +53,15 @@
                    placeholder="Repeat your password" required>
         </div>
         <?php if (recaptcha_site_key()): ?>
-        <div class="g-recaptcha" data-sitekey="<?php echo htmlspecialchars(recaptcha_site_key()); ?>"
-             style="margin-bottom:12px;"></div>
+        <div id="recaptcha-register" style="margin-bottom:12px;"></div>
+        <script>
+        var onRecaptchaLoad = function() {
+            grecaptcha.render('recaptcha-register', {
+                sitekey: '<?php echo htmlspecialchars(recaptcha_site_key()); ?>',
+                theme: 'dark'
+            });
+        };
+        </script>
         <?php endif; ?>
         <button type="submit" class="btn-register">Create Account</button>
     </form>
