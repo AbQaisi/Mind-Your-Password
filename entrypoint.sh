@@ -2,15 +2,13 @@
 set -e
 
 # Write env vars to a JSON file readable by www-data (Apache/PHP worker user)
-mkdir -p /run/app
 php -r "
   \$vars = ['RECAPTCHA_SITE_KEY','RECAPTCHA_SECRET_KEY','APP_HOST','RECAPTCHA_DISABLE'];
   \$data = [];
   foreach (\$vars as \$v) \$data[\$v] = getenv(\$v) ?: '';
-  file_put_contents('/run/app/env.json', json_encode(\$data));
+  file_put_contents('/tmp/myp-env.json', json_encode(\$data));
+  chmod('/tmp/myp-env.json', 0644);
 "
-chown www-data:www-data /run/app/env.json
-chmod 640 /run/app/env.json
 
 # Fix Apache port
 rm -f /etc/apache2/mods-enabled/mpm_event.load \
