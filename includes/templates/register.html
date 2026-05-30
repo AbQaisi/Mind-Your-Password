@@ -33,20 +33,24 @@
 
     <form id="registerForm" method="POST">
         <div class="form-group">
-            <label>Username</label>
-            <input type="text" name="username" placeholder="Choose a username" required>
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" autocomplete="username"
+                   placeholder="Choose a username" required>
         </div>
         <div class="form-group">
-            <label>Email</label>
-            <input type="email" name="email" placeholder="Enter your email" required>
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" autocomplete="email"
+                   placeholder="Enter your email" required>
         </div>
         <div class="form-group">
-            <label>Password</label>
-            <input type="password" name="password" placeholder="Choose a password" required>
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" autocomplete="new-password"
+                   placeholder="Choose a password" required>
         </div>
         <div class="form-group">
-            <label>Confirm Password</label>
-            <input type="password" name="confirm_password" placeholder="Repeat your password" required>
+            <label for="confirm_password">Confirm Password</label>
+            <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password"
+                   placeholder="Repeat your password" required>
         </div>
         <?php if (recaptcha_site_key()): ?>
         <div class="g-recaptcha" data-sitekey="<?php echo htmlspecialchars(recaptcha_site_key()); ?>"
