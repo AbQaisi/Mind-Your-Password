@@ -96,6 +96,8 @@ CREATE TABLE IF NOT EXISTS `tickets` (
   `Category`     varchar(100)         NOT NULL,
   `Question`     text                 NOT NULL,
   `Answer`       text                 DEFAULT NULL,
+  `Follow_Up`    text                 DEFAULT NULL,
+  `history`      text                 DEFAULT NULL,
   `Status`       enum('open','closed') DEFAULT 'open',
   `user_id`      int(11)              DEFAULT NULL,
   `read_by_user` tinyint(1)           DEFAULT 0,

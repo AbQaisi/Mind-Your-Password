@@ -175,6 +175,23 @@ switch ($action) {
         echo json_encode(['success' => true]);
         break;
 
+    case 'delete_conversation':
+        $other = (int)($_POST['other_id'] ?? 0);
+        if (!$other) { echo json_encode(['success' => false, 'error' => 'Missing other_id']); exit; }
+        // Delete every message between the two users (both directions)
+        $stmt = $conn->prepare("DELETE FROM messages WHERE (sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?)");
+        $stmt->bind_param("iiii", $uid, $other, $other, $uid);
+        $stmt->execute();
+        $stmt->close();
+        // Delete the shared conversation key so no trace remains
+        $ck   = convo_key($uid, $other);
+        $stmt = $conn->prepare("DELETE FROM conversation_keys WHERE convo_key = ?");
+        $stmt->bind_param("s", $ck);
+        $stmt->execute();
+        $stmt->close();
+        echo json_encode(['success' => true]);
+        break;
+
     case 'unread_count':
         $r = $conn->query("SELECT COUNT(*) AS c FROM messages WHERE recipient_id = $uid AND is_read = 0");
         echo json_encode(['count' => (int)$r->fetch_assoc()['c']]);

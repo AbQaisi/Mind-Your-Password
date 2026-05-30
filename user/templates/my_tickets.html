@@ -158,6 +158,12 @@
         }
         .followup-submit:hover { opacity:.85; }
 
+        /* ── Past exchange nodes (greyed/muted) ── */
+        .t-dot-past   { opacity: 0.35; }
+        .t-label-past { opacity: 0.5; }
+        .t-text-past  { color: #777; }
+        .t-children-past { border-color: #1d1d35; }
+
         /* ── Empty state ── */
         .empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:80px 20px; gap:14px; color:#555; }
         .empty-state svg { color:#2a2a4a; }
@@ -188,9 +194,12 @@
                 'online'   => 'cat-online',
                 default    => 'cat-other'
             };
-            $isOpen    = $row['Status'] === 'open';
-            $hasAnswer = !empty($row['Answer']);
+            $isOpen      = $row['Status'] === 'open';
+            $hasAnswer   = !empty($row['Answer']);
             $hasFollowUp = !empty($row['Follow_Up']);
+            $history     = json_decode($row['history'] ?? '[]', true);
+            if (!is_array($history)) $history = [];
+            $numHistory  = count($history);
         ?>
         <div class="ticket-tree">
 
@@ -212,11 +221,32 @@
                 </div>
             </div>
 
-            <!-- ── LEVEL 1 children ── -->
+            <!-- ── Children (dynamically nested for history) ── -->
             <div class="t-children">
 
+                <?php foreach ($history as $exchange): ?>
+                <!-- Past expert reply -->
+                <div class="t-node">
+                    <div class="t-dot t-dot-answer t-dot-past"></div>
+                    <div class="t-body">
+                        <div class="t-label t-label-answer t-label-past">Past Expert Reply</div>
+                        <div class="t-text t-text-past"><?php echo nl2br(htmlspecialchars($exchange['answer'])); ?></div>
+                    </div>
+                </div>
+                <!-- Open two levels: one for the past follow-up, one for the next exchange -->
+                <div class="t-children t-children-past">
+                <div class="t-node">
+                    <div class="t-dot t-dot-followup t-dot-past"></div>
+                    <div class="t-body">
+                        <div class="t-label t-label-followup t-label-past">Past Follow-up</div>
+                        <div class="t-text t-text-past"><?php echo nl2br(htmlspecialchars($exchange['followup'])); ?></div>
+                    </div>
+                </div>
+                <div class="t-children">
+                <?php endforeach; ?>
+
+                <!-- Current state -->
                 <?php if ($hasAnswer): ?>
-                    <!-- Expert reply node -->
                     <div class="t-node">
                         <div class="t-dot t-dot-answer"></div>
                         <div class="t-body">
@@ -224,12 +254,8 @@
                             <div class="t-text"><?php echo nl2br(htmlspecialchars($row['Answer'])); ?></div>
                         </div>
                     </div>
-
-                    <!-- ── LEVEL 2 children of expert reply ── -->
                     <div class="t-children">
-
                         <?php if ($hasFollowUp): ?>
-                            <!-- Follow-up node -->
                             <div class="t-node">
                                 <div class="t-dot t-dot-followup"></div>
                                 <div class="t-body">
@@ -237,8 +263,6 @@
                                     <div class="t-text"><?php echo nl2br(htmlspecialchars($row['Follow_Up'])); ?></div>
                                 </div>
                             </div>
-
-                            <!-- ── LEVEL 3: awaiting reply to follow-up ── -->
                             <div class="t-children">
                                 <div class="t-node">
                                     <div class="t-dot t-dot-wait"></div>
@@ -247,9 +271,7 @@
                                     </div>
                                 </div>
                             </div>
-
                         <?php else: ?>
-                            <!-- Ask again action node -->
                             <div class="t-node">
                                 <div class="t-dot t-dot-action"></div>
                                 <div class="t-body">
@@ -266,11 +288,9 @@
                                 </div>
                             </div>
                         <?php endif; ?>
-
-                    </div><!-- /level 2 -->
+                    </div>
 
                 <?php elseif (!$isOpen): ?>
-                    <!-- Closed without reply -->
                     <div class="t-node">
                         <div class="t-dot t-dot-closed"></div>
                         <div class="t-body">
@@ -279,7 +299,6 @@
                     </div>
 
                 <?php else: ?>
-                    <!-- Awaiting first reply -->
                     <div class="t-node">
                         <div class="t-dot t-dot-wait"></div>
                         <div class="t-body">
@@ -288,7 +307,12 @@
                     </div>
                 <?php endif; ?>
 
-            </div><!-- /level 1 -->
+                <?php for ($hi = 0; $hi < $numHistory; $hi++): ?>
+                </div><!-- /past follow-up's children -->
+                </div><!-- /past answer's children -->
+                <?php endfor; ?>
+
+            </div><!-- /children -->
 
         </div><!-- /ticket-tree -->
         <?php endwhile; ?>
