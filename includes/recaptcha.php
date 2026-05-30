@@ -1,4 +1,8 @@
 <?php
+// Load env vars written by entrypoint.sh (bypasses Apache/mod_php env isolation)
+$_recaptcha_env_file = '/run/app/env.php';
+if (file_exists($_recaptcha_env_file)) require_once $_recaptcha_env_file;
+
 function recaptcha_env($name) {
     return getenv($name) ?: ($_ENV[$name] ?? '') ?: ($_SERVER[$name] ?? '') ?: '';
 }
