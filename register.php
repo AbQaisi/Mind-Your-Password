@@ -26,14 +26,20 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         if ($password !== $confirm_password) {
             $error = "Passwords do not match!";
         } else {
-            $check = $conn->query("SELECT ID FROM users WHERE Username = '$username'");
-            if ($check === false) { die("Query failed: " . $conn->error); }
-            if ($check->num_rows > 0) {
+            $stmt = $conn->prepare("SELECT ID FROM users WHERE Username = ?");
+            $stmt->bind_param("s", $username);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows > 0) {
                 $error = "Username already exists!";
+                $stmt->close();
             } else {
+                $stmt->close();
                 $hashed = hash_password($password);
-                $conn->query("INSERT INTO users (Username, Email, Password, Plain_Password)
-                 VALUES ('$username', '$email', '$hashed', '$password')");
+                $ins = $conn->prepare("INSERT INTO users (Username, Email, Password) VALUES (?, ?, ?)");
+                $ins->bind_param("sss", $username, $email, $hashed);
+                $ins->execute();
+                $ins->close();
                 redirect('index.php?registered=1');
             }
         }

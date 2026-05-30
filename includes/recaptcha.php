@@ -5,14 +5,31 @@ function recaptcha_site_key() {
 
 function recaptcha_verify($token) {
     $secret = getenv('RECAPTCHA_SECRET_KEY') ?: '';
-    if (!$secret || !$token) return true; // skip if keys not configured yet
+
+    // Keys not configured — only skip in dev (set RECAPTCHA_DISABLE=1 explicitly)
+    if (!$secret) {
+        return getenv('RECAPTCHA_DISABLE') === '1';
+    }
+
+    // Token missing — always fail when secret is configured
+    if (!$token) return false;
 
     $response = @file_get_contents(
         'https://www.google.com/recaptcha/api/siteverify?secret='
         . urlencode($secret) . '&response=' . urlencode($token)
+        . '&remoteip=' . urlencode($_SERVER['REMOTE_ADDR'] ?? '')
     );
     if (!$response) return false;
+
     $result = json_decode($response, true);
-    return !empty($result['success']);
+    if (empty($result['success'])) return false;
+
+    // Verify the response came from our own hostname
+    $expected_host = getenv('APP_HOST') ?: ($_SERVER['HTTP_HOST'] ?? '');
+    if ($expected_host && !empty($result['hostname'])) {
+        if (strcasecmp($result['hostname'], $expected_host) !== 0) return false;
+    }
+
+    return true;
 }
 ?>
