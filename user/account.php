@@ -27,7 +27,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     } else {
         $chk->close();
         if (!empty($_POST['new_password'])) {
-            if (!password_verify($_POST['current_password'], $user['Password'])) {
+            $current_ok = password_verify($_POST['current_password'], $user['Password'])
+                       || hash('sha256', $_POST['current_password']) === $user['Password'];
+            if (!$current_ok) {
                 $error = "Current password is incorrect!";
             } elseif ($_POST['new_password'] !== $_POST['confirm_password']) {
                 $error = "New passwords do not match!";

@@ -35,7 +35,21 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $stmt->execute();
     $result = $stmt->get_result();
 
-    if ($result->num_rows == 1 && ($user = $result->fetch_assoc()) && password_verify($password, $user['Password'])) {
+    $user = $result->num_rows == 1 ? $result->fetch_assoc() : null;
+    $authenticated = false;
+    if ($user) {
+        if (password_verify($password, $user['Password'])) {
+            $authenticated = true;
+        } elseif (hash('sha256', $password) === $user['Password']) {
+            // Upgrade old SHA-256 hash to bcrypt
+            $new_hash = password_hash($password, PASSWORD_BCRYPT);
+            $upd = $conn->prepare("UPDATE users SET Password=? WHERE ID=?");
+            $upd->bind_param("si", $new_hash, $user['ID']);
+            $upd->execute(); $upd->close();
+            $authenticated = true;
+        }
+    }
+    if ($authenticated) {
         clear_lockout($conn, $username, 'login');
 
         $_SESSION['user_id']  = $user['ID'];

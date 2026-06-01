@@ -46,7 +46,19 @@ switch ($action) {
         $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc();
         $stmt->close();
-        echo json_encode(['success' => $row && password_verify($password, $row['Password'])]);
+        $ok = false;
+        if ($row) {
+            if (password_verify($password, $row['Password'])) {
+                $ok = true;
+            } elseif (hash('sha256', $password) === $row['Password']) {
+                $new_hash = password_hash($password, PASSWORD_BCRYPT);
+                $upd = $conn->prepare("UPDATE users SET Password=? WHERE ID=?");
+                $upd->bind_param("si", $new_hash, $uid);
+                $upd->execute(); $upd->close();
+                $ok = true;
+            }
+        }
+        echo json_encode(['success' => $ok]);
         break;
 
     case 'report_convo_failure':
