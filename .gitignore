@@ -14,3 +14,10 @@ db_data/
 
 # Logs
 *.log
+
+# Environment secrets
+.env
+
+# Generated documentation output
+docs/MindYourPassword_Feature_Documentation.docx
+docs/Documentation_Updated.docx
