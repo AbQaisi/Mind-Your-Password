@@ -501,11 +501,11 @@
 <!-- Download key — generate (first-time) modal -->
 <div class="modal-overlay" id="dlKeyGenerateModal" style="display:none;">
     <div class="modal-box">
-        <h3>&#128274; Your Download Key</h3>
+        <h3>Your Download Key</h3>
         <p>A private key has been generated for downloading this conversation. <strong style="color:#fff;">Save it somewhere safe</strong> — you won't see it again.</p>
         <div class="dl-key-box" id="dlGeneratedKey"></div>
-        <button class="btn-copy-key" id="dlCopyBtn" onclick="copyGeneratedKey()">&#128203; Copy Key</button>
-        <div class="dl-key-warning">&#9888;&nbsp; You must enter this key every time you download this chat. It can only be reset by deleting the conversation.</div>
+        <button class="btn-copy-key" id="dlCopyBtn" onclick="copyGeneratedKey()">Copy Key</button>
+        <div class="dl-key-warning">You must enter this key every time you download this chat. It can only be reset by deleting the conversation.</div>
         <button class="btn-dl-confirm" id="dlConfirmBtn" onclick="confirmDlKeyGenerate()">I've Saved My Key — Download</button>
         <button class="btn-cancel" onclick="closeDlKeyGenerateModal()">Cancel</button>
     </div>
@@ -514,7 +514,7 @@
 <!-- Download key — verify (subsequent downloads) modal -->
 <div class="modal-overlay" id="dlKeyVerifyModal" style="display:none;">
     <div class="modal-box">
-        <h3>&#128274; Enter Download Key</h3>
+        <h3>Enter Download Key</h3>
         <p>Enter the private key you saved for this conversation to download the chat.</p>
         <div id="dlVerifyError" class="unlock-error" style="display:none;"></div>
         <div class="unlock-field">
@@ -855,7 +855,7 @@ async function downloadChat() {
         document.getElementById('dlGeneratedKey').textContent = _pendingDlKey;
         document.getElementById('dlConfirmBtn').disabled = false;
         document.getElementById('dlConfirmBtn').textContent = "I've Saved My Key — Download";
-        document.getElementById('dlCopyBtn').textContent = '\u{1F4CB} Copy Key';
+        document.getElementById('dlCopyBtn').textContent = 'Copy Key';
         document.getElementById('dlKeyGenerateModal').style.display = 'flex';
     } else {
         document.getElementById('dlVerifyInput').value = '';
