@@ -1,27 +1,26 @@
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
-SET time_zone = "+00:00";
+SET time_zone = "+03:00";
 SET NAMES utf8mb4;
 
 -- --------------------------------------------------------
 -- users
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `users` (
-  `ID`             int(11)      NOT NULL AUTO_INCREMENT,
-  `Username`       varchar(50)  NOT NULL,
-  `Email`          varchar(100) NOT NULL,
-  `Password`       varchar(64)  NOT NULL,
-  `Plain_Password` varchar(255) DEFAULT NULL,
-  `Created_At`     datetime     DEFAULT current_timestamp(),
+  `ID`         int(11)      NOT NULL AUTO_INCREMENT,
+  `Username`   varchar(50)  NOT NULL,
+  `Email`      varchar(100) NOT NULL,
+  `Password`   varchar(255) NOT NULL,
+  `Created_At` datetime     DEFAULT current_timestamp(),
   PRIMARY KEY (`ID`),
   UNIQUE KEY `Username` (`Username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO `users` (`ID`, `Username`, `Email`, `Password`, `Plain_Password`, `Created_At`) VALUES
-(2, 'admin',          '1@gmail.com',                  '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'admin123',   '2026-04-27 17:30:30'),
-(3, 'sarah_mitchell', 'sarah.mitchell@example.com',   'db4cd519bb1416ccb5715f3a779a11ac4afb06b09b5960bb33dafcc16455fcfb', 'Sarah2026',  '2026-01-10 09:14:22'),
-(4, 'james_thornton', 'james.thornton@example.com',   '5e68258ce8edc6c742f032aa7a5251aba2430bce5bfee25a003792831c6516b5', 'JamesPwd1!', '2026-02-03 11:30:08'),
-(5, 'nour_alrashid',  'nour.alrashid@example.com',    'bfd13b2836a6486d8f9bb368f13343f8718863e41f2974d0d681c25b8543fe8d', 'Nour@2024',  '2026-02-18 14:55:44'),
-(6, 'emily_carter',   'emily.carter@example.com',     '691cdafe2ab2490bddf7b514b59ae2ed2d859772ebf2863e581e1114cd022a8c', 'Emily!321',  '2026-03-05 08:22:17');
+INSERT INTO `users` (`ID`, `Username`, `Email`, `Password`, `Created_At`) VALUES
+(2, 'admin',          '1@gmail.com',                  '$2y$10$9aN6kN8mEzxhfO6zfRAu/Ono.Bp5mb.ZFvnSZFUIEx9RotSeS57gW', '2026-04-27 17:30:30'),
+(3, 'sarah_mitchell', 'sarah.mitchell@example.com',   '$2y$10$pktlQ.QPQSGNdKPTVRv8lemJ08MgixZSuZX/dFbR7QYOhhYKWpjpa', '2026-01-10 09:14:22'),
+(4, 'james_thornton', 'james.thornton@example.com',   '$2y$10$7S8wGBun5nCHyW8lXal14OI5AYyPGAV1PIU1fxi92JKbxZww7fUtW', '2026-02-03 11:30:08'),
+(5, 'nour_alrashid',  'nour.alrashid@example.com',    '$2y$10$2cKbd.6rB6LeIITz.IBJCucahsBW5ygvuAjoGtz8d1QjQGWRELU0y', '2026-02-18 14:55:44'),
+(6, 'emily_carter',   'emily.carter@example.com',     '$2y$10$9jgFFFtBN134ehJGX9VAguSuR4aSmm5tfCbVbmPHyFA54el1kr79a', '2026-03-05 08:22:17');
 
 ALTER TABLE `users` AUTO_INCREMENT = 7;
 

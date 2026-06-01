@@ -22,11 +22,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $email = clean_input($_POST['email']);
 
     if (!empty($_POST['password'])) {
-        $plain = clean_input($_POST['password']);
-        $password = hash_password($plain);
-        $conn->query("UPDATE users SET Username='$username', Email='$email', Password='$password', Plain_Password='$plain' WHERE ID=$id");
+        $password = hash_password($_POST['password']);
+        $upd = $conn->prepare("UPDATE users SET Username=?, Email=?, Password=? WHERE ID=?");
+        $upd->bind_param("sssi", $username, $email, $password, $id);
+        $upd->execute(); $upd->close();
     } else {
-        $conn->query("UPDATE users SET Username='$username', Email='$email' WHERE ID=$id");
+        $upd = $conn->prepare("UPDATE users SET Username=?, Email=? WHERE ID=?");
+        $upd->bind_param("ssi", $username, $email, $id);
+        $upd->execute(); $upd->close();
     }
 
     log_action($conn, $_SESSION['user_id'], "Edited user: $username");

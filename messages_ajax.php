@@ -46,7 +46,7 @@ switch ($action) {
         $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc();
         $stmt->close();
-        echo json_encode(['success' => $row && hash('sha256', $password) === $row['Password']]);
+        echo json_encode(['success' => $row && password_verify($password, $row['Password'])]);
         break;
 
     case 'report_convo_failure':

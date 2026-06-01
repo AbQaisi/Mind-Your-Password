@@ -884,7 +884,7 @@ function copyGeneratedKey() {
     navigator.clipboard.writeText(key).then(() => {
         const btn = document.getElementById('dlCopyBtn');
         btn.textContent = '✓ Copied!';
-        setTimeout(() => { btn.textContent = '\u{1F4CB} Copy Key'; }, 2000);
+        setTimeout(() => { btn.textContent = 'Copy Key'; }, 2000);
     });
 }
 

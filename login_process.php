@@ -25,19 +25,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         exit();
     }
 
-    $hashed_password = hash('sha256', $password);
-    $sql  = "SELECT * FROM users WHERE Username = ? AND Password = ?";
+    $sql  = "SELECT * FROM users WHERE Username = ?";
     $stmt = $conn->prepare($sql);
     if (!$stmt) {
         header('Location: login.php?error=1');
         exit();
     }
-    $stmt->bind_param("ss", $username, $hashed_password);
+    $stmt->bind_param("s", $username);
     $stmt->execute();
     $result = $stmt->get_result();
 
-    if ($result->num_rows == 1) {
-        $user = $result->fetch_assoc();
+    if ($result->num_rows == 1 && ($user = $result->fetch_assoc()) && password_verify($password, $user['Password'])) {
         clear_lockout($conn, $username, 'login');
 
         $_SESSION['user_id']  = $user['ID'];

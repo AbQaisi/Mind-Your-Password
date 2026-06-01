@@ -37,13 +37,6 @@
         </div>
         <div class="form-row">
             <div class="form-group">
-                <label>Current Password</label>
-                <input type="text" 
-                    value="<?php echo !empty($user['Plain_Password']) ? $user['Plain_Password'] : 'Not available'; ?>" readonly 
-                    style="background:#0f0f1a; color:#888; cursor:not-allowed; border-color:#2a2a4a;">
-            </div>
-
-            <div class="form-group">
                 <label>New Password <span style="color:#888; font-size:11px;">(leave blank to keep current)</span></label>
                 <input type="password" name="password" placeholder="Enter new password">
             </div>

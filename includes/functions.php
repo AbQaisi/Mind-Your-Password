@@ -47,7 +47,7 @@ function clean_input($data) {
 
 // Hash password
 function hash_password($password) {
-    return hash('sha256', $password);
+    return password_hash($password, PASSWORD_BCRYPT);
 }
 
 // Log user actions into the log table

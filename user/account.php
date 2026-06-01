@@ -17,26 +17,33 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $username = clean_input($_POST['username']);
     $email = clean_input($_POST['email']);
 
-    $check = $conn->query("SELECT ID FROM users WHERE Username = '$username' AND ID != $user_id");
-    if ($check->num_rows > 0) {
+    $chk = $conn->prepare("SELECT ID FROM users WHERE Username = ? AND ID != ?");
+    $chk->bind_param("si", $username, $user_id);
+    $chk->execute();
+    $chk->store_result();
+    if ($chk->num_rows > 0) {
+        $chk->close();
         $error = "Username already taken!";
     } else {
+        $chk->close();
         if (!empty($_POST['new_password'])) {
-            $current_password = hash_password($_POST['current_password']);
-            $new_password = hash_password($_POST['new_password']);
-
-            if ($current_password !== $user['Password']) {
+            if (!password_verify($_POST['current_password'], $user['Password'])) {
                 $error = "Current password is incorrect!";
             } elseif ($_POST['new_password'] !== $_POST['confirm_password']) {
                 $error = "New passwords do not match!";
             } else {
-                $conn->query("UPDATE users SET Username='$username', Email='$email', Password='$new_password' WHERE ID=$user_id");
+                $new_password = hash_password($_POST['new_password']);
+                $upd = $conn->prepare("UPDATE users SET Username=?, Email=?, Password=? WHERE ID=?");
+                $upd->bind_param("sssi", $username, $email, $new_password, $user_id);
+                $upd->execute(); $upd->close();
                 $_SESSION['username'] = $username;
                 log_action($conn, $user_id, "Updated account info and password");
                 $success = "Account updated successfully!";
             }
         } else {
-            $conn->query("UPDATE users SET Username='$username', Email='$email' WHERE ID=$user_id");
+            $upd = $conn->prepare("UPDATE users SET Username=?, Email=? WHERE ID=?");
+            $upd->bind_param("ssi", $username, $email, $user_id);
+            $upd->execute(); $upd->close();
             $_SESSION['username'] = $username;
             log_action($conn, $user_id, "Updated account info");
             $success = "Account updated successfully!";
