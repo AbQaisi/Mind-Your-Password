@@ -389,6 +389,13 @@
                             <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
                         </svg>
                     </button>
+                    <button class="btn-icon" onclick="downloadChat()" title="Download conversation">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                    </button>
                     <button class="btn-icon" onclick="lockConvo()" title="Lock conversation">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="3" y="11" width="18" height="11" rx="2"/>
@@ -477,16 +484,17 @@
 </div>
 
 <script>
-let myUserId         = <?php echo (int)$_SESSION['user_id']; ?>;
-let myUsername       = <?php echo json_encode($_SESSION['username']); ?>;
-let currentOtherId   = null;
-let currentOtherName = null;
-let currentKey       = null;
-let allUsers         = [];
-let pollTimer        = null;
-let isNewConvo       = false;
-let deleteTargetId   = null;
-let deleteTargetName = null;
+let myUserId          = <?php echo (int)$_SESSION['user_id']; ?>;
+let myUsername        = <?php echo json_encode($_SESSION['username']); ?>;
+let currentOtherId    = null;
+let currentOtherName  = null;
+let currentKey        = null;
+let allUsers          = [];
+let pollTimer         = null;
+let isNewConvo        = false;
+let deleteTargetId    = null;
+let deleteTargetName  = null;
+let decryptedMessages = [];
 
 const VERIFY_STRING = 'MYP_CONVO_VERIFY_v1';
 
@@ -636,7 +644,7 @@ function mobileBackToConvList() {
 }
 
 async function openConversation(otherId, otherName) {
-    currentOtherId = otherId; currentOtherName = otherName; currentKey = null;
+    currentOtherId = otherId; currentOtherName = otherName; currentKey = null; decryptedMessages = [];
     if (window.innerWidth <= 768) {
         const panel = document.querySelector('.conv-panel');
         if (panel) panel.classList.add('mobile-collapsed');
@@ -748,6 +756,7 @@ async function renderMessages(silent) {
         return;
     }
     area.innerHTML = '';
+    decryptedMessages = [];
     let lastDay = '';
     for (const m of res.messages) {
         const isSent   = parseInt(m.sender_id) === myUserId;
@@ -761,6 +770,7 @@ async function renderMessages(silent) {
         }
         let text = '[could not decrypt]';
         try { text = await decryptText(currentKey, m.encrypted_content, m.content_iv); } catch {}
+        decryptedMessages.push({ sender: isSent ? myUsername : currentOtherName, text, time: new Date(m.sent_at) });
         const row = document.createElement('div');
         row.className = 'msg-row ' + (isSent ? 'sent' : 'received');
         row.innerHTML = `
@@ -773,6 +783,30 @@ async function renderMessages(silent) {
     }
     area.scrollTop = area.scrollHeight;
     if (!silent) await loadConversations();
+}
+
+function downloadChat() {
+    if (!decryptedMessages.length) return;
+    const now = new Date().toLocaleString('en-GB', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+    let out = `Conversation with ${currentOtherName}\nExported: ${now}\n${'─'.repeat(40)}\n`;
+    let lastDay = '';
+    for (const m of decryptedMessages) {
+        const dayLabel = m.time.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+        if (dayLabel !== lastDay) {
+            out += `\n── ${dayLabel} ──\n\n`;
+            lastDay = dayLabel;
+        }
+        const timeStr = m.time.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+        out += `[${timeStr}] ${m.sender}: ${m.text}\n`;
+    }
+    const blob = new Blob([out], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `chat_${currentOtherName}_${new Date().toISOString().slice(0,10)}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
 }
 
 async function sendMessage() {
