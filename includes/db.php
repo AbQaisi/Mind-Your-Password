@@ -1,4 +1,6 @@
 <?php
+date_default_timezone_set('Asia/Amman');
+
 // Resolve DB credentials in a platform-agnostic way (URL or individual vars).
 require_once __DIR__ . '/db_config.php';
 $cfg      = myp_db_config();
@@ -20,6 +22,8 @@ if (!$conn->select_db($dbname)) {
         die("Could not select database: $dbname — " . $conn->error);
     }
 }
+
+$conn->query("SET time_zone = '+03:00'");
 
 // Create tables if they don't exist
 $conn->query("CREATE TABLE IF NOT EXISTS users (
